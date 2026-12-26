@@ -1,8 +1,8 @@
 import { add, el, icon } from "./dom.js";
 import { blueprint, learnSizes, lookOf } from "./blueprint.js";
 import { CONTAINER, EXAMPLE, readIdea } from "./idea.js";
-import { resourceList, summaryLine } from "./resources.js";
-import { APP, sample, sampleApp, STAGES } from "./sample.js";
+import { buildSteps, resourceList, summaryLine } from "./resources.js";
+import { APP, SAMPLE_PROGRESS, sample, sampleApp, STAGES } from "./sample.js";
 
 const $ = (id) => document.getElementById(id);
 let state = null;
@@ -40,10 +40,10 @@ const act = (fn) => async (event) => {
   event?.preventDefault?.();
   const button = event?.submitter || event?.currentTarget;
   const lock = button instanceof HTMLButtonElement;
-  if (lock) button.disabled = true;
+  if (lock) { button.disabled = true; button.classList.add("busy"); }
   try { await fn(event); await refresh(); }
   catch (error) { toast(error.message); }
-  finally { if (lock) button.disabled = false; }
+  finally { if (lock) { button.disabled = false; button.classList.remove("busy"); } }
 };
 const copy = (text) => act(async () => { await navigator.clipboard.writeText(text); toast("Copied."); });
 
@@ -304,7 +304,9 @@ function decision(env) {
   const plan = env.plan;
   if (!plan || plan.status === "superseded" || env.status === "draft") return null;
   if (plan.summary.error) return el("div", { class: "note bad" }, plan.summary.error);
-  if (plan.status === "apply_failed") return el("div", { class: "note bad" }, "The last run stopped before it finished. Some of it may already be built. Read the log, then plan again or plan the deletion.");
+  if (plan.status === "apply_failed") return el("div", { class: "note bad stack" }, el("strong", {}, "The last run stopped before it finished"), env.problem ? el("p", {}, env.problem) : null,
+    el("p", {}, `Some of it may already be built, and then it costs money. Planning again continues from where it stopped.${env.problem ? "" : " The technical log shows the reason."}`),
+    env.exists_in_aws ? el("p", {}, "If you don't need it, delete it under Manage.") : null);
   if (plan.status !== "ready") return null;
   const s = plan.summary, total = Object.values(s.counts).reduce((a, b) => a + b, 0), deleting = plan.kind === "destroy";
   const typed = s.needs_name && el("input", { placeholder: env.name, autocomplete: "off", spellcheck: false });
@@ -437,9 +439,9 @@ function environment(env) {
   const account = state.connections.find((c) => c.id === s.connection_id), cloud = state.clouds[s.cloud], up = env.status === "ready" || env.status === "checking";
   const plan = (destroy) => act(() => api(`/environments/${env.id}/plan`, "POST", { destroy }));
   const kubectl = env.outputs.connect_command || `aws eks update-kubeconfig --region ${s.region} --name ${env.outputs.cluster_name}` + (env.profile ? ` --profile "${env.profile}"` : "");
-  const log = el("pre", { tabIndex: 0 }, env.sample ? "On a real run, every line of the build appears here while it works." : "Loading…");
-  const logFirst = ["planning", "applying"].includes(env.status) || env.status === "failed";
-  const logBox = el("details", { open: openLog[env.id] ?? false, ontoggle: () => { openLog[env.id] = logBox.open; if (logBox.open) loadLog(); } }, el("summary", {}, "Full log"), log);
+  const log = el("pre", { class: "log", tabIndex: 0 }, env.sample ? "On a real run, every line of the build appears here while it works." : "Loading…");
+  const logFirst = env.status === "failed";
+  const logBox = el("details", { open: openLog[env.id] ?? false, ontoggle: () => { openLog[env.id] = logBox.open; if (logBox.open) loadLog(); } }, el("summary", {}, "Technical log"), el("p", { class: "small" }, "The raw lines of the tool that builds. Useful for an engineer or for support."), log);
   async function loadLog() {
     if (env.sample) return;
     try {
@@ -450,7 +452,15 @@ function environment(env) {
       if (atEnd) log.scrollTop = log.scrollHeight;
     } catch { /* the next poll tries again */ }
   }
-  view.poll = () => logBox.open && loadLog();
+  const counts = env.plan?.summary?.counts, steps = env.status === "applying" && !own && counts ? el("div", { class: "stack" }) : null;
+  async function loadSteps() {
+    try {
+      const now = env.sample ? SAMPLE_PROGRESS : await api(`/environments/${env.id}/progress`);
+      steps.replaceChildren(...buildSteps(env.plan.summary.types, now, counts.create + counts.update + counts.delete + 2 * counts.replace));
+    } catch { /* the next poll tries again */ }
+  }
+  if (steps) loadSteps();
+  view.poll = () => { if (steps) loadSteps(); if (logBox.open) loadLog(); };
   const facts = (rows) => el("dl", { class: "facts" }, rows.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
   const place = env.account || (account ? `${account.name} (${account.account_id})` : "Unknown"), asking = decision(env);
   const made = Object.keys(env.resources || {}).length && !own && !gone;
@@ -460,7 +470,7 @@ function environment(env) {
     env.status === "draft" ? [el("h2", {}, "The design is saved"), el("p", {}, `Make a plan to see exactly what ${own ? "happens on each server" : cloud.label + " will create"}. Planning is free and builds nothing.`),
       el("div", {}, el("button", { class: "main", onclick: plan(false) }, "Make a plan"))] : null,
     env.status === "planning" ? [el("h2", {}, "Making the plan"), el("p", {}, own ? "Checking your servers. This usually takes less than a minute." : `Checking your ${cloud.account}. This usually takes one to three minutes.`)] : null,
-    env.status === "applying" ? [el("h2", {}, env.plan?.kind === "destroy" ? "Deleting" : "Building"), el("p", {}, own ? "Working on your servers, one after another. This usually takes a few minutes. Keep the app running." : `Working in ${cloud.label}. ${s.container ? "A container app often takes 5 to 10 minutes" : "A new cluster often takes 10 to 20 minutes"}. Keep the app running.`)] : null,
+    env.status === "applying" ? [el("h2", {}, env.plan?.kind === "destroy" ? "Deleting" : "Building"), el("p", {}, own ? "Working on your servers, one after another. This usually takes a few minutes. Keep the app running." : `Working in ${cloud.label}. ${s.container ? "A container app often takes 5 to 10 minutes" : "A new cluster often takes 10 to 20 minutes"}. Keep the app running.`), steps] : null,
     up && s.container ? healthPanel(env) : up && env.outputs.cluster_name ? connectSteps(env, kubectl) : null,
     gone || (up && !own) ? (s.container ? env.warnings.map((w) => el("div", { class: "note" }, w)) : null) : env.warnings.map((w) => el("div", { class: "note" }, w)),
   ];
@@ -826,9 +836,9 @@ const TEAM = ["Lead", "Cloud architect", "Security and cost reviewer", "Containe
 function chatPage(id) {
   const messages = el("div", { class: "messages", "aria-live": "polite" });
   const team = el("div", { class: "team", "aria-label": "Agents" }), beside = el("aside", { class: "beside", "aria-label": "Environment" });
-  const waiting = new Set();
+  const waiting = new Set(), next = el("div", { "aria-live": "polite" });
   const box = promptBox("Reply to the agents", async (text) => { await api(`/chats/${id}/messages`, "POST", { text }); await load(); }, "Send");
-  const page = el("div", { class: "talk solo" }, el("section", { class: "chat" }, team, messages, el("div", { class: "composer" }, box.form)));
+  const page = el("div", { class: "talk solo" }, el("section", { class: "chat" }, team, messages, el("div", { class: "composer" }, next, box.form)));
   let loading = false;
   lastMessage[id] = 0;
   async function load() {
@@ -860,7 +870,19 @@ function chatPage(id) {
     if (find()) { beside.replaceChildren(environment(find())); page.append(beside); } else beside.remove();
     messages.scrollTop = messages.scrollHeight;  // the column width just changed
   });
-  view.update = () => { panel(); load().catch(() => {}); };
+  // Where to go now: one line above the text box, with a button to the page of the environment this chat works on.
+  const pointer = once(() => { const env = find(); return env ? [env.id, env.name, env.status, env.plan?.kind, env.plan?.status].join() : ""; }, () => {
+    const env = find();
+    if (!env) return next.replaceChildren();
+    const removing = env.plan?.kind === "destroy", [says, button] = {
+      planning: [removing ? "is getting a deletion plan" : "is getting a plan", "Watch it"],
+      awaiting_approval: [removing ? "waits for your approval to be deleted" : "waits for your approval", "See the plan and approve"],
+      applying: [removing ? "is being deleted" : "is being built", "Watch it"], ready: ["is ready", "Open it"], failed: ["stopped with an error", "See what happened"], checking: ["is being compared with your cloud", "Watch it"], destroyed: ["is deleted", "See the history"],
+    }[env.status] || ["is saved as a design", "Open it"];
+    next.replaceChildren(el("div", { class: "pointer " + env.status }, el("span", {}, el("strong", {}, env.name), " " + says),
+      el("a", { class: "button" + (env.status === "awaiting_approval" ? " go" : ""), href: "#env/" + env.id }, button)));
+  });
+  view.update = () => { panel(); pointer(); load().catch(() => {}); };
   return page;
 }
 

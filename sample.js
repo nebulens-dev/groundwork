@@ -15,6 +15,8 @@ const SOFTWARE = {
     plugin("aws", "6.75.0"), plugin("cloudinit", "2.4.1"), plugin("null", "3.3.2"), plugin("time", "0.14.2"), plugin("tls", "4.4.2"),
     module("vpc", "6.9.0"), module("eks", "21.31.0"), module("kms", "4.0.0")],
 };
+export const SAMPLE_PROGRESS = { done: { aws_vpc: 1, aws_subnet: 4, aws_internet_gateway: 1, aws_route_table: 3, aws_route_table_association: 4, aws_route: 2, aws_eip: 1, aws_nat_gateway: 1,
+  aws_security_group: 2, aws_security_group_rule: 11, aws_iam_role: 2, aws_iam_role_policy_attachment: 3, aws_kms_key: 1, aws_kms_alias: 1, aws_cloudwatch_log_group: 1 }, working: { aws_eks_cluster: 1 } };
 const ENDS = "2027-08-02";
 export const STAGES = [["draft", "1. Design"], ["awaiting_approval", "2. Approve"], ["applying", "3. Build"], ["ready", "4. Result"], ["old", "Later: old version"], ["container", "Docker container"]];
 

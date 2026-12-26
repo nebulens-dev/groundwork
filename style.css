@@ -5,7 +5,7 @@
   --sky: light-dark(#eef0fc, #10131f); --sky-soft: light-dark(#eeeefd, #1e2040); --on-sky: var(--ink);
   --go: #6d66ee; --on-go: #ffffff; --main: #6d66ee; --on-main: #ffffff;
   --bad: light-dark(#b42318, #ff8f86); --bad-soft: light-dark(#fef0ee, #351a1f); --warn-soft: light-dark(#fff6e5, #2e2414);
-  --ok: light-dark(#067647, #5fd39c);
+  --ok: light-dark(#067647, #5fd39c); --live: light-dark(#0369a1, #38d6ff);
   --display: "Outfit", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
 }
@@ -86,7 +86,6 @@ summary { cursor: pointer; font-weight: 600; } details > .stack { margin-top: 14
 .track { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; font-size: 14px; color: var(--soft); }
 .track li { border-top: 6px solid var(--line); padding-top: 7px; border-radius: 2px; } .track .done { border-color: var(--go); opacity: .75; } .track .now { opacity: 1; }
 .track .now { border-color: var(--go); color: var(--ink); font-weight: 600; } .track .bad { border-color: var(--bad); color: var(--bad); }
-.moving { animation: blink 1.2s infinite alternate; } @keyframes blink { to { opacity: .45; } }
 .decide { border: 2px solid var(--go); border-radius: 16px; padding: 20px; display: grid; gap: 14px; background: var(--raise); } .decide.removes { border-color: var(--bad); }
 .decide button { width: 100%; min-height: 50px; } .decide.removes button { background: var(--bad); border-color: var(--bad); color: var(--bg); }
 .counts { display: flex; flex-wrap: wrap; gap: 8px 28px; } .counts b { font: 600 40px/1 var(--display); display: block; } .counts .gone { opacity: 1; filter: none; color: var(--bad); }
@@ -101,7 +100,7 @@ pre { margin: 0; background: #0a1625; color: #dce9f5; border-radius: 12px; paddi
 .chat { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; border-right: 1.5px solid var(--line); }
 .team { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px 20px; font-size: 14px; color: var(--soft); border-bottom: 1.5px solid var(--line); }
 .team span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; background: var(--line); margin-right: 7px; }
-.team .on { color: var(--ink); font-weight: 600; } .team .on::before { background: var(--go); animation: blink .7s infinite alternate; }
+.team .on { color: var(--ink); font-weight: 600; } .team .on::before { background: var(--live); animation: pulse 1.6s ease-out infinite; }
 .messages { overflow-y: auto; padding: 22px 20px; } .messages > * { max-width: 700px; margin: 0 auto 16px; }
 .bubble { overflow-wrap: anywhere; } .bubble > * + * { margin-top: 8px; } .bubble ul { padding-left: 20px; }
 .user { display: flex; justify-content: flex-end; } .user .bubble { background: var(--sky-soft); border-radius: 14px 14px 4px 14px; padding: 10px 15px; max-width: 88%; white-space: pre-wrap; }
@@ -352,5 +351,28 @@ td.wide { white-space: normal; overflow-wrap: anywhere; }
 .note.pro { background: #1a1b36; color: #d5d2ff; border: 1px solid #6d66ee; } .note.pro a { color: inherit; } .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ticks li { position: relative; } .plans-two { margin-block: 20px; }
 .keys > * + * { margin-top: 16px; } .keys .rows li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; } .brains { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); width: 100%; }
+/* Work in progress has its own bright colour, so it is clear that something is happening. */
+.track .moving { color: var(--live); } .track li.moving::before { border-color: var(--live); color: var(--live); background: color-mix(in srgb, var(--live) 18%, var(--bg)); animation: pulse 1.6s ease-out infinite; }
+.track li.moving::after { background: linear-gradient(90deg, var(--go) 0 35%, var(--live) 50%, var(--go) 65% 100%) 0 0 / 200% 100%; animation: flow 1.8s linear infinite; }
+.pill.planning, .pill.applying, .pill.checking { color: var(--live); background: color-mix(in srgb, var(--live) 16%, var(--bg)); }
+.pill.planning::before, .pill.applying::before, .pill.checking::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; background: var(--live); animation: pulse 1.6s ease-out infinite; }
+@keyframes pulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 65%, transparent); } to { box-shadow: 0 0 0 12px transparent; } }
+@keyframes flow { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+progress { width: 100%; height: 8px; accent-color: var(--live); }
+.buildlist { list-style: none; padding: 0; margin: 0; } .buildlist li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); color: var(--soft); }
+.buildlist li:first-child { border-top: 0; } .buildlist .done span::before { content: "✓ "; color: var(--ok); } .buildlist .now { color: var(--live); font-weight: 600; }
+.buildlist .now span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: var(--live); animation: pulse 1.6s ease-out infinite; }
+/* The button that waits for a decision glows. A pressed button shows a turning ring until the app has answered. */
+.decide:not(.removes) .go { animation: call 1.8s ease-out infinite; }
+@keyframes call { from { box-shadow: 0 0 0 0 #6d66eeb3; } to { box-shadow: 0 0 0 14px #6d66ee00; } }
+button.busy, .decide .go.busy { opacity: 1; cursor: progress; animation: none; }
+button.busy::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 9px; vertical-align: -2px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: turn .8s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+pre.log { height: 70vh; min-height: 420px; max-height: none; resize: vertical; }
+.decide:not(.removes) .answers { position: sticky; bottom: 0; z-index: 2; padding: 14px 0; background: var(--raise); }
+.demo-note ~ #main .answers { bottom: 76px; }  /* the notice of the public demo must not cover the buttons */
+.pointer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--raise); }
+.pointer.planning, .pointer.applying { border-color: var(--live); } .pointer.awaiting_approval { border-color: var(--go); } .pointer.failed { border-color: var(--bad); }
+.pointer .go { animation: call 1.8s ease-out infinite; }
 
 .demo-note { position: fixed; right: 14px; bottom: 14px; z-index: 9; background: #2e2414; color: #ffc078; border: 1px solid #5b4520; border-radius: 10px; padding: 8px 14px; font-size: 13px; max-width: min(420px, calc(100vw - 28px)); } .demo-note a { color: inherit; }

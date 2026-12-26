@@ -25,6 +25,21 @@ export function summaryLine(types) {
   return [...parts.map(([name, n]) => `${n} ${name}${n > 1 ? "s" : ""}`), rest ? `${rest} smaller item${rest > 1 ? "s" : ""}` : null].filter(Boolean).join(", ");
 }
 
+// The build while it runs: one line for each group in plain words, instead of the raw log.
+export function buildSteps(types, now, total) {
+  const kinds = [...new Set([...Object.keys(types || {}), ...Object.keys(now.done), ...Object.keys(now.working)])];
+  const count = (from, list) => list.reduce((n, t) => n + (from[t] || 0), 0);
+  const groups = [...GROUPS.map(([title, , pattern]) => [title, kinds.filter((t) => pattern.test(t))]),
+    ["Other items", kinds.filter((t) => !GROUPS.some(([, , pattern]) => pattern.test(t)))]].filter(([, list]) => list.length);
+  const finished = count(now.done, kinds), all = Math.max(total, finished);
+  return [el("p", { class: "small" }, `${finished} of ${all} items finished`), el("progress", { max: all || 1, value: finished, "aria-label": "Items finished" }),
+    el("ul", { class: "buildlist" }, groups.map(([title, list]) => {
+      const busy = count(now.working, list), done = count(now.done, list);
+      const look = busy ? ["now", "Working"] : done && done >= count(types || {}, list) ? ["done", "Done"] : done ? ["now", "Partly done"] : ["", "Waiting"];
+      return el("li", { class: look[0] }, el("span", {}, title), el("small", {}, look[1]));
+    }))];
+}
+
 export function resourceList(types, spec) {
   const left = { ...types }, rows = [];
   const take = (match) => Object.keys(left).filter((t) => match(t)).map((t) => { const n = left[t]; delete left[t]; return [t, n]; });

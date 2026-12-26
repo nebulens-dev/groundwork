@@ -24,6 +24,7 @@ const ICONS = {
   box: "M4 7h16v12H4zM4 11h16M8 7V4h8v3M9 15h6",
   plan: "M4 8l4 4 4-7 4 7 4-4-2 11H6z",
   home: "M3 11l9-8 9 8v10h-6v-6H9v6H3z", new: "M12 5v14M5 12h14", templates: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  key: "M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 12l9-9M16 7l3 3M8 15h.100",
   connect: "M7 18a5 5 0 0 1 0-10 6 6 0 0 1 11 2 4 4 0 0 1 0 8z", rules: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", activity: "M3 12h4l3-8 4 16 3-8h4", example: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
 };
 export function icon(name) {

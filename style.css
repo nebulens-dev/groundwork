@@ -347,5 +347,6 @@ td.wide { white-space: normal; overflow-wrap: anywhere; }
 .plans-two { gap: 18px; align-items: start; } .plans-two .mine { border-color: #6d66ee; } .plans-two .big small { font-size: 14px; color: var(--soft); font-weight: 400; } .plans-two .sheet { display: grid; gap: 14px; justify-items: start; } .plans-two .sheet header { width: 100%; }
 .note.pro { background: #1a1b36; color: #d5d2ff; border: 1px solid #6d66ee; } .note.pro a { color: inherit; } .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ticks li { position: relative; } .plans-two { margin-block: 20px; }
+.keys > * + * { margin-top: 16px; } .keys .rows li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; } .brains { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); width: 100%; }
 
 .demo-note { position: fixed; right: 14px; bottom: 14px; z-index: 9; background: #2e2414; color: #ffc078; border: 1px solid #5b4520; border-radius: 10px; padding: 8px 14px; font-size: 13px; max-width: min(420px, calc(100vw - 28px)); } .demo-note a { color: inherit; }

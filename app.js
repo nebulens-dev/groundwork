@@ -9,6 +9,7 @@ let state = null;
 let view = {};              // hooks of the page on screen: update() and poll()
 let carry = null;           // form values kept while switching cloud
 let idea = null;            // settings read from a sentence, handed to the designer
+let question = "";          // a question that waits until an AI key is added
 const lastMessage = {};     // chat id -> last message id shown
 
 // ---------- helpers ----------
@@ -82,6 +83,15 @@ const pill = (env) => el("span", { class: "pill " + (sick(env) ? "failed" : env.
 const BADGE = { aws: "AWS", azure: "AZ", gcp: "GCP", onprem: "OWN" };
 const crumbs = (list) => el("nav", { class: "crumbs", "aria-label": "You are here" }, list.map(([label, href], i) => [i ? el("span", { "aria-hidden": "true" }, "/") : null, href ? el("a", { href }, label) : el("span", {}, label)]));
 
+// The public demo has no state.ai: nobody should type a real key there.
+const brain = () => state.ai?.choices.find((c) => c.id === state.ai.active);
+
+async function askAgents(text) {
+  const { id } = await api("/chats", "POST");
+  await api(`/chats/${id}/messages`, "POST", { text });
+  location.hash = "#chat/" + id;
+}
+
 // ---------- top bar ----------
 
 function topbar() {
@@ -89,8 +99,8 @@ function topbar() {
   const link = (href, label) => el("a", { href, "aria-current": here.split("/")[0] === href ? "page" : null }, icon(href.slice(1)), label);
   $("top").replaceChildren(
     el("a", { class: "brand", href: "#home" }, el("img", { src: "icon.svg", alt: "" }), "Groundwork"),
-    link("#home", "Home"), link("#new", "Design"), link("#templates", "Templates"), link("#connect", "Cloud accounts"), link("#rules", "Rules"), link("#activity", "Activity"), link("#example", "Example"), link("#plan", state.edition.pro ? "Plan: Pro" : "Plan: Free"),
-    el("span", { class: "status" + (state.agents_ready ? " on" : "") }, state.agents_ready ? "Agents ready" : "Agents not signed in"),
+    link("#home", "Home"), link("#new", "Design"), link("#templates", "Templates"), link("#connect", "Cloud accounts"), state.ai ? link("#key", "AI key") : "", link("#rules", "Rules"), link("#activity", "Activity"), link("#example", "Example"), link("#plan", state.edition.pro ? "Plan: Pro" : "Plan: Free"),
+    el("span", { class: "status" + (state.agents_ready ? " on" : "") }, state.agents_ready ? `Agents ready (${brain()?.label || "Claude"})` : state.ai ? "Agents need an AI key" : "Agents are off in the demo"),
     state.login ? el("a", { href: "./", onclick: async (e) => { e.preventDefault(); await api("/logout", "POST").catch(() => {}); location.href = "/"; } }, "Sign out") : "");
 }
 
@@ -115,12 +125,13 @@ function promptBox(label, onSend, button) {
 function homePage() {
   const page = el("div"), picture = el("div"), lists = el("div", { class: "wrap" });
   const start = async (text) => {
-    if (!state.agents_ready) { idea = { ...readIdea(text), sentence: text }; location.hash = "#new"; return; }
-    const { id } = await api("/chats", "POST");
-    await api(`/chats/${id}/messages`, "POST", { text });
-    location.hash = "#chat/" + id;
+    if (state.agents_ready) return askAgents(text);
+    if (state.ai) { question = text; location.hash = "#key"; return; }
+    idea = { ...readIdea(text), sentence: text };
+    location.hash = "#new";
   };
-  const box = promptBox("Describe the environment you need", start, state.agents_ready ? "Ask the agents" : "Design it");
+  const box = promptBox("Describe the environment you need", start, state.ai || state.agents_ready ? "Ask the agents" : "Design it");
+  const first = el("div");
   const draw = () => {
     const typed = box.input.value.trim(), empty = !state.environments.some((e) => e.status !== "destroyed");
     picture.hidden = !typed && !empty;
@@ -137,13 +148,15 @@ function homePage() {
       el("header", { class: "page-head" },
         el("div", {}, el("h1", {}, "Environments"), el("p", { class: "small" }, "Nothing is built until you approve the plan.")),
         el("div", { class: "row" }, el("a", { class: "button", href: "#example" }, "See an example"), el("a", { class: "button main", href: "#new" }, "New environment"))),
-      el("div", { class: "ask" }, box.form, chips, picture)),
+      el("div", { class: "ask" }, first, box.form, chips, picture)),
     lists);
 
   view.update = once(() => [state.environments.map(steady), state.chats, state.connections, state.agents_ready], () => {
     const live = state.environments.filter((e) => e.status !== "destroyed");
     lists.replaceChildren();
     draw();
+    first.replaceChildren(state.ai && !state.agents_ready ? el("div", { class: "note plain" }, el("strong", {}, "First, add your AI key. "), `The agents work with ${state.ai.choices.map((c) => c.label).join(", ")}. `,
+      el("div", { class: "row" }, el("a", { class: "button main", href: "#key" }, "Add your AI key"), el("a", { class: "button", href: "#new" }, "Design without AI"))) : "");
     const count = (status) => live.filter((e) => e.status === status).length;
     const running = live.filter((e) => e.status === "ready").reduce((sum, e) => sum + (e.cost?.monthly_min_usd || 0), 0);
     add(lists,
@@ -158,8 +171,9 @@ function homePage() {
           el("li", { class: state.connections.length ? "done" : "" }, el("h3", {}, "Connect a cloud"),
             el("p", { class: "small" }, "Groundwork gets temporary access. It never asks for your keys."),
             state.connections.length ? null : el("a", { class: "button main", href: "#connect" }, "Connect an account")),
-          el("li", { class: state.agents_ready ? "done" : "" }, el("h3", {}, "Turn on the agents"),
-            el("p", { class: "small" }, "Close the Groundwork window, double-click ", el("code", {}, "start.cmd"), " and paste your own Claude API key there. The key is not saved. For a container, see the README. Designing works without the agents.")),
+          el("li", { class: state.agents_ready ? "done" : "" }, el("h3", {}, "Add your AI key"),
+            state.ai ? el("p", { class: "small" }, "Bring your own key (BYOK). You pay the AI company directly. Designing works without it.") : el("p", { class: "small" }, "In the real app you add your own key for Claude, OpenAI, Gemini, Grok or OpenRouter. This demo has no place for a key, so never type one here."),
+            state.ai && !state.agents_ready ? el("a", { class: "button main", href: "#key" }, "Add a key") : null),
           el("li", { class: live.length ? "done" : "" }, el("h3", {}, "Design an environment"),
             el("p", { class: "small" }, "Pick a region and size, and see the cost change as you go."),
             live.length ? null : el("a", { class: "button", href: "#new" }, "Open the designer")))),
@@ -818,6 +832,56 @@ function chatPage(id) {
   return page;
 }
 
+// ---------- the user's own AI key ----------
+
+function keyPage() {
+  const page = el("div", { class: "wrap keys" });
+  let picked = state.ai.choices.find((c) => !c.ready) || state.ai.choices[0];
+  const key = el("input", { type: "password", required: true, autocomplete: "off", spellcheck: false, maxLength: 500, placeholder: "Paste the key" });
+  const where = el("p", { class: "small" }), title = el("span"), mine = el("div");
+  const pick = (c) => {
+    picked = c;
+    key.value = "";
+    title.textContent = `Your ${c.label} key`;
+    where.replaceChildren("No key yet? ", el("a", { href: c.get_key, target: "_blank", rel: "noopener noreferrer" }, `Make one at ${c.company}`),
+      `. It needs an API account with credit; a normal chat subscription is often not enough. The agents use ${c.models.join(" and ")}.`);
+  };
+  const go = async () => { const text = question; question = ""; if (text) await askAgents(text); };
+  add(page,
+    el("header", { class: "page-head" }, el("div", {}, el("h1", {}, "AI key"), el("p", { class: "small" }, "Bring your own key (BYOK). The agents use it, and you pay the AI company directly."))),
+    question ? el("div", { class: "note plain" }, el("strong", {}, "Your question is ready: "), question, el("br"), "It is sent as soon as your key is accepted.",
+      el("div", { class: "row" }, el("button", { type: "button", onclick: () => { idea = { ...readIdea(question), sentence: question }; question = ""; location.hash = "#new"; } }, "Design it without AI"))) : null,
+    mine,
+    el("form", { class: "sheet", onsubmit: act(async () => {
+      const value = key.value.trim();
+      await api("/ai-key", "PUT", { company: picked.id, key: value });
+      key.value = "";
+      toast(`${picked.label} is ready.`);
+      await go();
+    }) },
+      el("h2", {}, "Add a key"),
+      el("div", { class: "kinds brains", role: "radiogroup", "aria-label": "AI company" }, state.ai.choices.map((c) => el("label", {},
+        el("input", { type: "radio", name: "company", checked: c === picked, onchange: () => pick(c) }), el("span", {}, c.label, el("small", {}, c.id === "openrouter" ? "One key for many AI companies" : c.company))))),
+      el("label", {}, title, key), where,
+      el("ul", { class: "types" }, [
+        "The key goes from this page to Groundwork on your side, and from there only to the company you chose. We never see it.",
+        "It stays in memory and is not saved. After Groundwork restarts, paste it again. On a server you can put it in the .env file instead.",
+        "Chats, settings, plan summaries and parts of logs go to that company. Cloud keys never do.",
+      ].map((t) => el("li", {}, t))),
+      el("button", { class: "main", type: "submit" }, question ? "Check the key and ask" : "Check and use this key")));
+  pick(picked);
+  view.update = once(() => state.ai, () => {
+    const have = state.ai.choices.filter((c) => c.ready);
+    mine.replaceChildren(have.length ? el("section", { class: "sheet" }, el("h2", {}, "Your keys"),
+      el("ul", { class: "rows" }, have.map((c) => el("li", {},
+        el("div", {}, el("strong", {}, c.label), el("p", { class: "small" }, c.id === state.ai.active ? "New chats use this one." : "Ready.")),
+        el("div", { class: "row" }, c.id === state.ai.active ? null : el("button", { type: "button", onclick: act(async () => { await api("/ai", "PUT", { company: c.id }); await go(); }) }, "Use this"),
+          el("button", { type: "button", onclick: act(() => api("/ai-key/" + c.id, "DELETE")) }, "Remove"))))),
+      el("p", { class: "small" }, "A chat stays with the AI company it started with.")) : "");
+  });
+  return page;
+}
+
 // ---------- cloud accounts ----------
 
 const SIGN_IN = {
@@ -883,7 +947,7 @@ function serverForm() {
 function connectPage() {
   const body = el("div", { class: "cols" }, el("p", { class: "small" }, "Preparing…"));
   const page = el("div", { class: "wrap connect" }, el("h1", {}, "Connect a cloud or your servers"),
-    el("p", {}, "This page never asks for keys or passwords. Groundwork uses the sign-in of the machine it runs on, and saves only account ids and server addresses."),
+    el("p", {}, "This page never asks for cloud keys or passwords. Groundwork uses the sign-in of the machine it runs on, and saves only account ids and server addresses."),
     state.connections.length ? el("div", { class: "stack" }, el("h2", {}, "Connected"),
       el("ul", {}, state.connections.map((c) => el("li", {}, `${c.name}: ${state.clouds[c.cloud].label}, ${c.account_id}`)))) : null, el("h2", {}, "AWS"), body, el("h2", {}, "Azure and Google Cloud"), el("div", { class: "cols even" }, cloudForm("azure"), cloudForm("gcp")), el("h2", {}, "Your own servers"), serverForm());
   (async () => {
@@ -941,7 +1005,7 @@ function connectPage() {
 // ---------- free and Pro ----------
 
 const PLANS = [
-  ["One development cluster on AWS, Azure or Google Cloud", true], ["Live design, prices and cloud comparison", true], ["AI agents with your own key", true], ["You approve every plan, and you can download the code", true],
+  ["One development cluster on AWS, Azure or Google Cloud", true], ["Live design, prices and cloud comparison", true], ["AI agents with your own key: Claude, OpenAI, Gemini, Grok or OpenRouter", true], ["You approve every plan, and you can download the code", true],
   ["More than one environment", false], ["Production clusters", false], ["Docker containers, with the Container keeper agent", false], ["Your own servers", false],
   ["Delete timers", false], ["Checks for changes made outside Groundwork", false], ["Planned Kubernetes upgrades", false], ["Rules and your own templates", false],
 ];
@@ -1026,7 +1090,7 @@ function rulesPage() {
 const DID = { environment_saved: "Design saved", plan_started: "Plan started", plan_approved: "Plan approved", plan_declined: "Plan declined", apply_finished: "Run finished", job_interrupted: "Stopped by a restart",
   connection_added: "Cloud account connected", check_started: "Check started", check_finished: "Check finished", timer_set: "Delete timer set", timer_removed: "Delete timer removed", timer_failed: "Delete timer failed", code_downloaded: "Code downloaded",
   container_unhealthy: "Container not healthy", container_recovered: "Container healthy again", keeper_started: "Container keeper started", keeper_failed: "Container keeper could not start", keeper_on: "Container keeper switched on", keeper_off: "Container keeper switched off",
-  rules_changed: "Rules changed", template_added: "Template saved", template_removed: "Template removed", licence_added: "Pro licence added", licence_removed: "Pro licence removed" };
+  rules_changed: "Rules changed", template_added: "Template saved", template_removed: "Template removed", licence_added: "Pro licence added", licence_removed: "Pro licence removed", ai_key_added: "AI key added", ai_key_removed: "AI key removed" };
 
 function activityPage() {
   const page = el("div", { class: "wrap" });
@@ -1044,7 +1108,7 @@ function activityPage() {
 function show() {
   const [name, id] = (location.hash.slice(1) || "home").split("/");
   view = {};
-  const page = { env: environmentPage, new: designPage, edit: designPage, connect: connectPage, templates: templatesPage, rules: rulesPage, activity: activityPage, plan: planPage, example: examplePage, chat: id && chatPage }[name] || homePage;
+  const page = { env: environmentPage, new: designPage, edit: designPage, connect: connectPage, key: state.ai && keyPage, templates: templatesPage, rules: rulesPage, activity: activityPage, plan: planPage, example: examplePage, chat: id && chatPage }[name] || homePage;
   $("main").replaceChildren(page(id));
   $("main").scrollTop = 0;
   topbar();
@@ -1053,9 +1117,9 @@ function show() {
 }
 
 async function refresh() {
-  const ready = state.agents_ready + "" + state.edition.pro;
+  const look = () => [state.ai?.active, state.agents_ready, state.edition.pro].join(), before = look();
   state = await api("/state");
-  if (ready !== state.agents_ready + "" + state.edition.pro) topbar();
+  if (look() !== before) topbar();
   view.update?.();
   view.poll?.();
 }

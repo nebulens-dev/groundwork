@@ -114,11 +114,6 @@
   </div>
 </div></section>
 
-<section class="band pale"><div class="wrap limits">
-  <div><h2>What it can't do yet</h2><p>It's an early version, so start with a sandbox account.</p></div>
-  <ul><li>On AWS, Azure and Google Cloud, only a small development cluster has been built and deleted for real so far, not a production one. That was before the change to OpenTofu.</li><li>On your own servers, it was tested on Linux test machines, not yet on physical hardware. It needs Ubuntu or Debian and internet access. No VMware.</li><li>One password for the whole installation, with no separate team accounts.</li><li>The state file stays with the container, so back it up.</li><li>Upgrading Kubernetes, and continuing from the downloaded code, have not been tried on a real cluster yet.</li><li>No SOC 2 report or single sign-on.</li><li>Docker containers run on AWS only, over http without https, with no passwords or other secrets and no database. This is new: one small test app was built, updated and deleted on a real account.</li><li>Groundwork checks containers only while it is running.</li><li>For a Kubernetes cluster, it builds the cluster. Putting your apps in it is still up to you.</li></ul>
-</div></section>
-
 <section class="last"><div class="wrap"><h2>See your cluster before you pay for it</h2><a class="button go" href="app.html">Try the demo</a></div></section>
 </main>
 <footer class="bar"><div class="wrap"><span>Groundwork, early version</span><nav aria-label="Footer"><a href="features.html">Features</a><a href="#security">Security</a><a href="pricing.html">Pricing</a></nav></div></footer>

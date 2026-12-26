@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groundwork: contact</title>
+<meta name="description" content="Ask a question, get Pro, or book a setup.">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="home.css">
+</head>
+<body class="site">
+<header class="bar"><div class="wrap">
+  <a class="mark" href="./"><img src="icon.svg" alt="" width="30" height="30">Groundwork</a>
+  <nav aria-label="Main"><a href="./#how">How it works</a><a href="features.html">Features</a><a href="./#security">Security</a><a href="pricing.html">Pricing</a><a href="contact.html">Contact</a><a class="button main" href="app.html">Try the demo</a></nav>
+</div></header>
+<main>
+<section class="band"><div class="wrap legal">
+<h1>Contact us</h1>
+<p class="intro">Ask a question, get Pro, or book a setup. We answer by email, in working hours.</p>
+<form id="message" class="stack sheet">
+  <label>What is it about?<select name="about"><option>A question</option><option value="Free copy">I want a free copy</option><option value="Pro">I want Pro</option><option value="Setup with help">I want setup with help</option><option value="Problem">Something doesn't work</option><option value="Security problem">I found a security problem</option></select></label>
+  <label>Your name<input name="who" autocomplete="name" maxlength="80" required></label>
+  <label>Company <span class="small">(optional)</span><input name="company" autocomplete="organization" maxlength="80"></label>
+  <label>Your message<textarea name="text" rows="6" maxlength="1500" required placeholder="Which cloud do you use, and what do you want to build?"></textarea></label>
+  <p class="small">Never send passwords, cloud keys or AI keys.</p>
+  <div class="row"><button class="main" type="submit">Open in my email</button><button type="button" id="copy">Copy the message</button></div>
+  <p id="sent" class="small" role="status"></p>
+</form>
+<p class="small">This page doesn't send or store anything. It opens your own email program with the message filled in, and you press Send there. You can also write to <a id="address" href="mailto:sales@nebulens.dev">sales@nebulens.dev</a>. See our <a href="privacy.html">privacy notice</a>.</p>
+</div></section>
+</main>
+<footer class="bar"><div class="wrap"><span>Groundwork by <a href="https://nebulens.dev/">NebuLens</a>, early version</span><nav aria-label="Footer"><a href="features.html">Features</a><a href="pricing.html">Pricing</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refunds.html">Refunds</a></nav></div></footer>
+<script type="module" src="demo-api.js"></script>
+<script type="module" src="message.js"></script>
+</body>
+</html>

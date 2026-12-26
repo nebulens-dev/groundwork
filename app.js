@@ -714,7 +714,7 @@ function designPage(id) {
         return el("article", { class: here ? "here" : "" },
           el("header", {}, el("span", { class: "badge " + r.cloud }, BADGE[r.cloud]), el("strong", {}, r.label), here ? el("span", { class: "chip on" }, "Selected") : r.cost.monthly_min_usd === lowest ? el("span", { class: "chip good" }, "Lowest") : null),
           el("p", { class: "cash" }, money(r.cost.monthly_min_usd), el("small", {}, " /month")),
-          el("p", { class: "small" }, r.cost.monthly_max_usd > r.cost.monthly_min_usd ? `Up to ${money(r.cost.monthly_max_usd)} when busy. ` : "", `${r.place}, ${r.machine}.`),
+          el("p", { class: "small" }, r.cost.monthly_max_usd > r.cost.monthly_min_usd ? `Up to ${money(r.cost.monthly_max_usd)} ${r.cloud === "aws" ? "if you scale up" : "when busy"}. ` : "", `${r.place}, ${r.machine}.`),
           el("details", {}, el("summary", {}, "What is in the price"), el("p", { class: "small" }, `Machines ${money(r.parts.machines)}, control plane ${money(r.parts.control)}, internet ${money(r.parts.internet)}. ${r.note}`)),
           r.blocked.length ? el("p", { class: "small danger" }, "Your rules don't allow this: " + r.blocked.join("; ")) : null,
           here || locked ? null : el("button", { type: "button", onclick: () => switchTo(r.cloud) }, `Use ${r.label}`));
@@ -979,8 +979,8 @@ function planPage() {
 
 const BUILT_IN = [
   { name: "Small test cluster", about: "Two small machines. The cheapest choice.", spec: { tier: "dev", node_size: "small", min_nodes: 2, max_nodes: 2 } },
-  { name: "Team development", about: "Medium machines that grow from 2 to 4.", spec: { tier: "dev", node_size: "medium", min_nodes: 2, max_nodes: 4 } },
-  { name: "Production", about: "Three zones, large machines, grows from 3 to 6.", spec: { tier: "prod", node_size: "large", min_nodes: 3, max_nodes: 6 } },
+  { name: "Team development", about: "Medium machines, from 2 up to 4.", spec: { tier: "dev", node_size: "medium", min_nodes: 2, max_nodes: 4 } },
+  { name: "Production", about: "Three zones, large machines, from 3 up to 6.", spec: { tier: "prod", node_size: "large", min_nodes: 3, max_nodes: 6 } },
 ];
 
 function templatesPage() {

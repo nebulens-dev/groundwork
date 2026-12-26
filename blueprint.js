@@ -17,7 +17,7 @@ export function blueprint(spec, regions, look = "planned", small = false) {
   const control = Math.min(max, spec.tier === "prod" ? 3 : 1);  // own servers: the first ones run the control plane
   const machines = Array.from({ length: Math.min(max, MOST) }, (_, i) => own
     ? { name: `Server ${i + 1}`, about: i < control ? "Control plane" : "Worker", spare: false }
-    : { name: `Machine ${i + 1}`, about: i < spec.min_nodes ? [type, `zone ${(i % zones) + 1}`].filter(Boolean).join(" · ") : "Added when busy", spare: i >= spec.min_nodes });
+    : { name: `Machine ${i + 1}`, about: i < spec.min_nodes ? [type, `zone ${(i % zones) + 1}`].filter(Boolean).join(" · ") : spec.cloud === "aws" ? "Only if you scale up" : "Added when busy", spare: i >= spec.min_nodes });
   const words = own ? `K3s on ${max} of your own servers, ${control} running the control plane.`
     : `${spec.tier === "prod" ? "Production" : "Development"} environment in ${regions[spec.region]}: ${zones} zones, ${spec.min_nodes} to ${max} machines, cluster API ${open ? "open to chosen addresses" : "private"}.`;
   const attrs = { class: `blueprint ${look}` + (small ? " small" : ""), role: "img", "aria-label": words };

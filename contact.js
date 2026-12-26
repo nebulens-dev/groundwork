@@ -1,10 +1,9 @@
-// Shows how to reach the seller. Without GROUNDWORK_CONTACT there is nothing to press, and the page says so.
+// Buttons that lead to the seller. A link given in GROUNDWORK_CONTACT, such as a booking page, comes first.
 import { el } from "./dom.js";
 
 let address = "";
-try { address = (await (await fetch("/api/contact")).json()).address; } catch { /* the text below is shown */ }
+try { address = (await (await fetch("/api/contact")).json()).address; } catch { /* the contact page still works */ }
 for (const place of document.querySelectorAll(".talk-to-us")) {
-  place.replaceChildren(address
-    ? el("a", { class: "button main", href: address.startsWith("https://") ? address : `mailto:${address}?subject=Groundwork` }, place.dataset.label || "Contact us")
-    : el("span", { class: "small" }, "Contact address coming soon"));
+  const about = place.dataset.about, page = "contact.html" + (about ? "?about=" + encodeURIComponent(about) : "");
+  place.replaceChildren(el("a", { class: "button main", href: address.startsWith("https://") ? address : page }, place.dataset.label || "Contact us"));
 }

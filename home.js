@@ -42,7 +42,7 @@ async function update() {
     $("cloud").textContent = `${cloud}, each month`;
     $("where").textContent = own ? "Your servers" : `${service} · ${place}`;
     $("scene").replaceChildren(blueprint({ ...spec, machine: inputs.instance_type }, { [spec.region]: place }, "planned"));
-    $("guess").textContent = own ? "No cloud bill on your own servers" : `About ${money(cost.monthly_min_usd)} a month on ${cloud}${cost.monthly_max_usd > cost.monthly_min_usd ? `, up to ${money(cost.monthly_max_usd)} when busy` : ""}`;
+    $("guess").textContent = own ? "No cloud bill on your own servers" : `About ${money(cost.monthly_min_usd)} a month on ${cloud}${cost.monthly_max_usd > cost.monthly_min_usd ? `, up to ${money(cost.monthly_max_usd)}${spec.cloud === "aws" ? " if you scale up" : " when busy"}` : ""}`;
     drawCode(inputs);
     const box = spec.container, facts = box ? [[box.copies, box.copies > 1 ? "copies" : "copy"], [spec.tier === "prod" ? 3 : 2, "zones"], [1, "load balancer"]] : own ? [[spec.min_nodes, spec.min_nodes > 1 ? "servers" : "server"], [spec.tier === "prod" ? 3 : 1, "running the control plane"]]
       : [[spec.tier === "prod" ? 3 : 2, "zones"], [`${spec.min_nodes} to ${spec.max_nodes}`, "machines"], [gatewaysOf(spec), spec.cloud === "gcp" ? "Cloud NAT" : gatewaysOf(spec) > 1 ? "NAT gateways" : "NAT gateway"]];

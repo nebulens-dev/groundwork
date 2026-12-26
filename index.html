@@ -90,6 +90,7 @@
     <div><dt>Keys stay out of the app</dt><dd>It uses the sign-in of the machine it runs on. No cloud key or SSH key goes in the chat, the database or the logs.</dd></div>
     <div><dt>Ready-made limits on AWS</dt><dd>Our role template can't give itself admin access and can't read your S3 files, databases or secrets. On Azure and Google Cloud, you choose the roles.</dd></div>
     <div><dt>Careful with your own servers</dt><dd>It confirms each server's identity first, and never touches a server that already has Kubernetes. A deletion removes only what it installed.</dd></div>
+    <div><dt>You see what gets installed</dt><dd>Before you approve, it lists every part with its version. Your security team can <a href="features.html#install">download the list</a>.</dd></div>
     <div><dt>Safer deletes</dt><dd>A plan that removes anything needs the environment's name typed in first.</dd></div>
   </dl>
 </div></section>

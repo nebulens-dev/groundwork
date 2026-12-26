@@ -319,6 +319,7 @@ function decision(env) {
     s.impact ? meaning(s.impact) : null,
     s.steps?.length ? el("ul", { class: "types" }, s.steps.map((t) => el("li", {}, t))) : null,
     total && !own ? resourceList(s.types, env.spec) : null,
+    deleting || !total ? null : softwareBox(env, s.software),
     s.findings.map((f) => el("div", { class: "note" }, f)),
     total && !deleting && !own ? el("p", {}, "Estimated cost: ", el("strong", {}, costChange)) : null,
     typed ? el("label", {}, `Type ${env.name} to confirm`, typed) : null,
@@ -336,15 +337,38 @@ function meaning(impact) {
     el("ul", {}, impact.points.map((p) => el("li", { class: p.level }, p.text))));
 }
 
+const CHECKED = { fingerprint: "Checked against a fingerprint", version: "Fixed version", machine: "On the machine that runs Groundwork", maker: "Chosen by your cloud", yours: "Your image" };
+const openUses = {};  // environment id and part -> open, kept while the page refreshes
+
+/** What gets installed and what does the work, before a person says yes. Plans from older versions don't have the list. */
+function softwareBox(env, uses) {
+  if (!uses) return null;
+  const part = (key, title, text) => {
+    const id = `${env.id}/${key}`;
+    const box = el("details", { open: openUses[id] ?? false, ontoggle: () => { openUses[id] = box.open; } },
+      el("summary", {}, el("span", {}, el("strong", {}, title), el("small", {}, text)), el("b", {}, String(uses[key].length))),
+      el("ul", { class: "uses" }, uses[key].map((i) => el("li", {}, el("span", {}, i.name, el("small", {}, `${i.maker} · ${CHECKED[i.check]}`)), i.version ? el("code", {}, i.version) : el("small", { class: "later" }, "Set at build")))));
+    return el("li", {}, box);
+  };
+  return el("div", { class: "stack" },
+    el("h3", {}, "What will be used"),
+    el("ul", { class: "made" },
+      part("inside", env.spec.container ? "Runs in your account" : "Installed in your cluster", "This stays after the build"),
+      part("work", "Used only to build it", "Tools, plugins and modules. They are not put in your cluster")),
+    el("a", { class: "small", href: `/api/environments/${env.id}/software`, download: "" }, "Download the list for your security team"));
+}
+
 function takeaway(env, busy) {
   const code = `/api/environments/${env.id}/code`;
   return el("div", { class: "leave" },
     el("div", {}, el("h3", {}, "Take it with you"), el("p", { class: "small" }, "Standard infrastructure code (OpenTofu, Terraform format) that works without Groundwork, so you are never locked in."),
       env.exists_in_aws ? el("p", { class: "small" }, "To keep managing it from your own computer, download it with the state. The state can hold secrets, so keep it private. Then stop using Groundwork for this environment.") : null),
     el("div", { class: "row" }, el("a", { class: "button", href: code, download: "" }, "Download code"),
+      el("a", { class: "button", href: `/api/environments/${env.id}/software`, download: "" }, "Software list"),
       env.exists_in_aws && !busy ? el("a", { class: "button", href: code + "?state=true", download: "" }, "Code with state") : null));
 }
 
+const openLog = {};  // environment id -> open. The log starts closed
 const openTab = {};  // environment id -> tab, kept while the page refreshes
 
 function tabs(env, list) {
@@ -407,7 +431,7 @@ function environment(env) {
   const kubectl = env.outputs.connect_command || `aws eks update-kubeconfig --region ${s.region} --name ${env.outputs.cluster_name}` + (env.profile ? ` --profile "${env.profile}"` : "");
   const log = el("pre", { tabIndex: 0 }, env.sample ? "On a real run, every line of the build appears here while it works." : "Loading…");
   const logFirst = ["planning", "applying"].includes(env.status) || env.status === "failed";
-  const logBox = el("details", { open: logFirst, ontoggle: () => logBox.open && loadLog() }, el("summary", {}, "Full log"), log);
+  const logBox = el("details", { open: openLog[env.id] ?? false, ontoggle: () => { openLog[env.id] = logBox.open; if (logBox.open) loadLog(); } }, el("summary", {}, "Full log"), log);
   async function loadLog() {
     if (env.sample) return;
     try {

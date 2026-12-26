@@ -6,6 +6,15 @@ const TYPES = {
   aws_route_table_association: 4, aws_internet_gateway: 1, aws_nat_gateway: 1, aws_eip: 1, aws_security_group: 2, aws_security_group_rule: 11,
   aws_iam_role: 2, aws_iam_role_policy_attachment: 6, aws_iam_policy: 1, aws_eks_access_entry: 1, aws_kms_key: 1, aws_kms_alias: 1, aws_cloudwatch_log_group: 1,
 };
+const part = (name, version, maker, check) => ({ name, version, maker, check });
+const plugin = (name, version) => part(name + " plugin", version, "OpenTofu project, from HashiCorp's open source code", "fingerprint");
+const module = (name, version) => part(name + " module", version, "terraform-aws-modules", "version");
+const SOFTWARE = {
+  inside: [part("Kubernetes", "1.36", "Amazon EKS", "maker"), ...["Amazon Linux 2023 on the machines", "CoreDNS", "kube-proxy", "Amazon VPC CNI", "EKS Pod Identity Agent"].map((n) => part(n, null, "AWS", "maker"))],
+  work: [part("OpenTofu", "1.13.13", "OpenTofu project, Linux Foundation", "machine"), part("Terragrunt", "1.2.4", "Gruntwork", "machine"),
+    plugin("aws", "6.75.0"), plugin("cloudinit", "2.4.1"), plugin("null", "3.3.2"), plugin("time", "0.14.2"), plugin("tls", "4.4.2"),
+    module("vpc", "6.9.0"), module("eks", "21.31.0"), module("kms", "4.0.0")],
+};
 const ENDS = "2027-08-02";
 export const STAGES = [["draft", "1. Design"], ["awaiting_approval", "2. Approve"], ["applying", "3. Build"], ["ready", "4. Result"], ["old", "Later: old version"], ["container", "Docker container"]];
 
@@ -13,7 +22,7 @@ export function sample(stage, price) {
   const old = stage === "old", status = old ? "ready" : stage, up = status === "ready", now = Date.now() / 1000;
   const spec = { ...EXAMPLE, name: "shop-dev", connection_id: "sample", admin_cidrs: ["203.0.113.4/32"], admin_principal_arns: ["arn:aws:iam::111122223333:user/sam"] };
   const total = Object.values(TYPES).reduce((a, b) => a + b, 0);
-  const summary = { counts: { create: total, update: 0, replace: 0, delete: 0 }, types: TYPES, findings: [], needs_name: false,
+  const summary = { counts: { create: total, update: 0, replace: 0, delete: 0 }, types: TYPES, software: SOFTWARE, findings: [], needs_name: false,
     impact: { level: "safe", points: [{ level: "safe", text: "Only adds new things to your account. Nothing that you already have is touched." }] } };
   const plan = stage === "draft" ? null : { id: "sample", kind: "apply", status: up ? "applied" : stage === "applying" ? "applying" : "ready", summary };
   return {

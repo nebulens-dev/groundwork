@@ -89,7 +89,7 @@ function topbar() {
   const link = (href, label) => el("a", { href, "aria-current": here.split("/")[0] === href ? "page" : null }, icon(href.slice(1)), label);
   $("top").replaceChildren(
     el("a", { class: "brand", href: "#home" }, el("img", { src: "icon.svg", alt: "" }), "Groundwork"),
-    link("#home", "Home"), link("#new", "Design"), link("#templates", "Templates"), link("#connect", "Cloud accounts"), link("#rules", "Rules"), link("#activity", "Activity"), link("#example", "Example"),
+    link("#home", "Home"), link("#new", "Design"), link("#templates", "Templates"), link("#connect", "Cloud accounts"), link("#rules", "Rules"), link("#activity", "Activity"), link("#example", "Example"), link("#plan", state.edition.pro ? "Plan: Pro" : "Plan: Free"),
     el("span", { class: "status" + (state.agents_ready ? " on" : "") }, state.agents_ready ? "Agents ready" : "Agents not signed in"),
     state.login ? el("a", { href: "./", onclick: async (e) => { e.preventDefault(); await api("/logout", "POST").catch(() => {}); location.href = "/"; } }, "Sign out") : "");
 }
@@ -130,7 +130,7 @@ function homePage() {
   box.input.value = sessionStorage.getItem("idea") || "";  // typed on the public page
   sessionStorage.removeItem("idea");
   draw();
-  const chips = el("div", { class: "row chips" }, ["Small dev cluster in Canada", "Production cluster on Azure in London", "Docker container nginx:1.29"].map((t) =>
+  const chips = el("div", { class: "row chips" }, ["Small dev cluster on AWS", "Production cluster on Azure", "Docker container nginx:1.29"].map((t) =>
     el("button", { type: "button", onclick: () => { box.input.value = t; draw(); box.input.focus(); } }, t)));
   add(page,
     el("div", { class: "wrap" },
@@ -580,8 +580,8 @@ function containerPage(id, env, s, sentence) {
       try { result = await api("/estimate", "POST", { ...spec, name: "preview", container: { ...spec.container, image: spec.container.image || "nginx:1", visitors } }); } catch (error) { problem = error.message; }
       if (mine !== turn) return;
       cost.textContent = result ? costText(result.cost) : "Check the settings";
-      costNote.textContent = result ? `a month · about $${(result.cost.monthly_min_usd / 730).toFixed(2)} an hour · estimate from US list prices` : "";
-      notes.replaceChildren(...(result ? result.warnings : [problem]).map((w) => el("div", { class: "note" + (problem ? " bad" : "") }, w)));
+      costNote.textContent = result ? `a month · about $${(result.cost.monthly_min_usd / 730).toFixed(2)} an hour · estimate from list prices` : "";
+      notes.replaceChildren(...proNote(spec, env), ...(result ? result.warnings : [problem]).map((w) => el("div", { class: "note" + (problem ? " bad" : "") }, w)));
     }, 200);
   }
   draw();
@@ -719,7 +719,7 @@ function designPage(id) {
           r.blocked.length ? el("p", { class: "small danger" }, "Your rules don't allow this: " + r.blocked.join("; ")) : null,
           here || locked ? null : el("button", { type: "button", onclick: () => switchTo(r.cloud) }, `Use ${r.label}`));
       })),
-      el("p", { class: "small" }, "All three use list prices of one region in the United States, so your region can differ. The machines are close, but not equal.")));
+      el("p", { class: "small" }, "All three use list prices of one region, so your region can differ. The machines are close, but not equal.")));
   }
   const value_of = (name) => form.elements[name].value;
   function changed(name) {
@@ -746,11 +746,11 @@ function designPage(id) {
       if (mine !== turn) return;
       compared(rows);
       cost.textContent = result ? costText(result.cost) : "Check the settings";
-      costNote.textContent = !result ? "" : own ? result.cost.note : `a month · about $${(result.cost.monthly_min_usd / 730).toFixed(2)} an hour with the fewest machines · estimate from US list prices`;
-      notes.replaceChildren(...(result ? result.warnings : [problem]).map((w) => el("div", { class: "note" + (problem ? " bad" : "") }, w)));
+      costNote.textContent = !result ? "" : own ? result.cost.note : `a month · about $${(result.cost.monthly_min_usd / 730).toFixed(2)} an hour with the fewest machines · estimate from list prices`;
+      notes.replaceChildren(...proNote(spec, env), ...(result ? result.warnings : [problem]).map((w) => el("div", { class: "note" + (problem ? " bad" : "") }, w)));
     }, 200);
   }
-  const typed = locked ? null : el("input", { value: sentence, placeholder: "Small dev cluster in Canada with 4 machines", "aria-label": "Describe what you need in one sentence", maxLength: 500 });
+  const typed = locked ? null : el("input", { value: sentence, placeholder: "Small dev cluster on AWS with 4 machines", "aria-label": "Describe what you need in one sentence", maxLength: 500 });
   const describe = typed && el("form", { class: "sheet describe", onsubmit: (e) => {
     e.preventDefault();
     if (!typed.value.trim()) { typed.focus(); return; }
@@ -938,6 +938,43 @@ function connectPage() {
   return page;
 }
 
+// ---------- free and Pro ----------
+
+const PLANS = [
+  ["One development cluster on AWS, Azure or Google Cloud", true], ["Live design, prices and cloud comparison", true], ["AI agents with your own key", true], ["You approve every plan, and you can download the code", true],
+  ["More than one environment", false], ["Production clusters", false], ["Docker containers, with the Container keeper agent", false], ["Your own servers", false],
+  ["Delete timers", false], ["Checks for changes made outside Groundwork", false], ["Planned Kubernetes upgrades", false], ["Rules and your own templates", false],
+];
+
+// Why this design can't be built on the free plan, or nothing. The app checks it again itself.
+function needsPro(spec, env) {
+  if (state.edition.pro) return null;
+  const other = state.environments.find((e) => e.exists_in_aws && e.id !== env?.id);
+  return spec.container ? "Docker containers need Pro." : spec.cloud === "onprem" ? "Your own servers need Pro." : spec.tier === "prod" ? "Production needs Pro."
+    : other ? `The free plan has one cluster, and ${other.name} already uses it.` : null;
+}
+const proNote = (spec, env) => { const why = needsPro(spec, env); return why ? [el("div", { class: "note pro" }, el("strong", {}, why), " You can design it and see the price for free. ", el("a", { href: "#plan" }, "See Pro"))] : []; };
+
+function planPage() {
+  const page = el("div", { class: "wrap" });
+  view.update = once(() => state.edition, () => {
+    const now = state.edition, key = el("textarea", { rows: 3, required: true, spellcheck: false, placeholder: "Paste your licence key", "aria-label": "Licence key" });
+    const list = (pro) => el("ul", { class: "ticks" }, PLANS.map(([text, free]) => el("li", { class: pro || free ? "" : "off" }, el("span", { "aria-hidden": "true" }, pro || free ? "✓" : "✕"), text, pro || free ? "" : el("span", { class: "sr" }, " (not included)"))));
+    page.replaceChildren(
+      el("header", { class: "page-head" }, el("div", {}, el("h1", {}, "Plan"), el("p", { class: "small" }, now.pro ? `Pro for ${now.name}, until ${new Date(now.until * 1000).toLocaleDateString("en", { dateStyle: "long" })}.` : "You are on the free plan."))),
+      now.problem ? el("div", { class: "note bad" }, now.problem) : "",
+      el("div", { class: "two plans-two" },
+        el("section", { class: "sheet" + (now.pro ? "" : " mine") }, el("header", { class: "row between" }, el("h2", {}, "Free"), now.pro ? null : el("span", { class: "chip" }, "Your plan")), el("p", { class: "big" }, "$0"), list(false)),
+        el("section", { class: "sheet" + (now.pro ? " mine" : "") }, el("header", { class: "row between" }, el("h2", {}, "Pro"), now.pro ? el("span", { class: "chip" }, "Your plan") : null), el("p", { class: "big" }, `$${now.price} `, el("small", {}, "a month, for one installation")), list(true),
+          now.pro ? null : el("a", { class: "button main", href: "pricing.html" }, "Get Pro"))),
+      el("section", { class: "sheet" }, el("h2", {}, "Licence key"),
+        el("p", { class: "small" }, "The key is checked on this computer. Nothing is sent to us. When a licence ends, what you built keeps running, and you can still delete it and download its code."),
+        now.pro ? el("div", { class: "row" }, el("button", { type: "button", onclick: act(() => api("/licence", "DELETE")) }, "Remove this licence"))
+          : el("form", { class: "stack", onsubmit: act(async () => { await api("/licence", "PUT", { key: key.value.trim() }); toast("Pro is on. Thank you!"); }) }, key, el("div", { class: "row" }, el("button", { class: "main", type: "submit" }, "Turn on Pro")))));
+  });
+  return page;
+}
+
 // ---------- templates, rules, activity ----------
 
 const BUILT_IN = [
@@ -989,7 +1026,7 @@ function rulesPage() {
 const DID = { environment_saved: "Design saved", plan_started: "Plan started", plan_approved: "Plan approved", plan_declined: "Plan declined", apply_finished: "Run finished", job_interrupted: "Stopped by a restart",
   connection_added: "Cloud account connected", check_started: "Check started", check_finished: "Check finished", timer_set: "Delete timer set", timer_removed: "Delete timer removed", timer_failed: "Delete timer failed", code_downloaded: "Code downloaded",
   container_unhealthy: "Container not healthy", container_recovered: "Container healthy again", keeper_started: "Container keeper started", keeper_failed: "Container keeper could not start", keeper_on: "Container keeper switched on", keeper_off: "Container keeper switched off",
-  rules_changed: "Rules changed", template_added: "Template saved", template_removed: "Template removed" };
+  rules_changed: "Rules changed", template_added: "Template saved", template_removed: "Template removed", licence_added: "Pro licence added", licence_removed: "Pro licence removed" };
 
 function activityPage() {
   const page = el("div", { class: "wrap" });
@@ -1007,7 +1044,7 @@ function activityPage() {
 function show() {
   const [name, id] = (location.hash.slice(1) || "home").split("/");
   view = {};
-  const page = { env: environmentPage, new: designPage, edit: designPage, connect: connectPage, templates: templatesPage, rules: rulesPage, activity: activityPage, example: examplePage, chat: id && chatPage }[name] || homePage;
+  const page = { env: environmentPage, new: designPage, edit: designPage, connect: connectPage, templates: templatesPage, rules: rulesPage, activity: activityPage, plan: planPage, example: examplePage, chat: id && chatPage }[name] || homePage;
   $("main").replaceChildren(page(id));
   $("main").scrollTop = 0;
   topbar();
@@ -1016,9 +1053,9 @@ function show() {
 }
 
 async function refresh() {
-  const ready = state.agents_ready;
+  const ready = state.agents_ready + "" + state.edition.pro;
   state = await api("/state");
-  if (ready !== state.agents_ready) topbar();
+  if (ready !== state.agents_ready + "" + state.edition.pro) topbar();
   view.update?.();
   view.poll?.();
 }

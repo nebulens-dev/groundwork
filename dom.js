@@ -22,6 +22,7 @@ const ICONS = {
   network: "M12 4a2 2 0 1 0 0 .100M5 18a2 2 0 1 0 0 .100M19 18a2 2 0 1 0 0 .100M12 7v5M12 12l-5 4M12 12l5 4", server: "M4 4h16v7H4zM4 13h16v7H4zM8 7.500h.100M8 16.500h.100", lock: "M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3",
   out: "M9 4H4v16h5M14 8l4 4-4 4M18 12H9", copy: "M9 9h11v11H9zM5 15H4V4h11v1", check: "M5 12.500l4.500 4.500L19 7.500", spark: "M12 3l2 6.500L20.500 12 14 14.500 12 21l-2-6.500L3.500 12 10 9.500z",
   box: "M4 7h16v12H4zM4 11h16M8 7V4h8v3M9 15h6",
+  plan: "M4 8l4 4 4-7 4 7 4-4-2 11H6z",
   home: "M3 11l9-8 9 8v10h-6v-6H9v6H3z", new: "M12 5v14M5 12h14", templates: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   connect: "M7 18a5 5 0 0 1 0-10 6 6 0 0 1 11 2 4 4 0 0 1 0 8z", rules: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", activity: "M3 12h4l3-8 4 16 3-8h4", example: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
 };

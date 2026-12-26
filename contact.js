@@ -5,6 +5,6 @@ let address = "";
 try { address = (await (await fetch("/api/contact")).json()).address; } catch { /* the text below is shown */ }
 for (const place of document.querySelectorAll(".talk-to-us")) {
   place.replaceChildren(address
-    ? el("a", { class: "button main", href: address.startsWith("https://") ? address : "mailto:" + address }, "Contact us")
+    ? el("a", { class: "button main", href: address.startsWith("https://") ? address : "mailto:" + address }, place.dataset.label || "Contact us")
     : el("span", { class: "small" }, "Contact address coming soon"));
 }

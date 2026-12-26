@@ -1,6 +1,6 @@
 // Reads settings from a plain sentence by matching words. No AI and no network.
 export const EXAMPLE = {
-  cloud: "aws", region: "ca-central-1", tier: "dev", node_size: "medium", min_nodes: 2, max_nodes: 4,
+  cloud: "aws", region: "us-east-1", tier: "dev", node_size: "medium", min_nodes: 2, max_nodes: 4,
   vpc_cidr: "10.20.0.0/16", admin_cidrs: [], admin_principal_arns: [], name: "",
 };
 

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groundwork: describe a cluster, approve the plan</title>
+<meta name="description" content="Describe the cluster you need. AI agents plan it, you approve it, and it is built in your own cloud. Runs inside your environment, and you bring your own AI key (BYOK).">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="home.css">
+</head>
+<body class="site">
+<header class="bar"><div class="wrap">
+  <a class="mark" href="./"><img src="icon.svg" alt="" width="30" height="30">Groundwork</a>
+  <nav aria-label="Main"><a href="#how">How it works</a><a href="features.html">Features</a><a href="#security">Security</a><a href="pricing.html">Pricing</a><a class="button main" href="app.html">Try the demo</a></nav>
+</div></header>
+
+<main>
+<section class="top"><div class="wrap">
+  <div class="say">
+    <h1><span>Describe a cluster. </span><span>Approve the plan. </span><span>Own all of it.</span></h1>
+    <p class="intro">AI agents for platform engineers and developers. Kubernetes on AWS, Azure, Google Cloud or your own servers, or one Docker container on AWS. All run from inside your own environment.</p>
+    <form id="ask" class="prompt">
+      <label for="idea" class="over">Describe what you need</label>
+      <textarea id="idea" rows="1" maxlength="500">Small dev cluster in Canada with 4 machines</textarea>
+      <div class="row"><span id="price" class="small" aria-live="polite"></span><button class="go" type="submit">Plan this cluster →</button></div>
+    </form>
+    <div id="chips" class="row chips"></div>
+    <p class="byok"><strong>Bring your own key (BYOK)</strong> Your AI key, your cloud account, your data.</p>
+  </div>
+  <div class="live">
+    <header><span class="over">Live cluster diagram</span><span id="where" class="chip"></span></header>
+    <div id="scene"></div>
+    <p id="guess" class="guess"></p>
+    <dl id="facts"></dl>
+  </div>
+</div></section>
+
+<section class="under"><div class="wrap">
+  <div>
+    <h2>Behind the picture is a real file</h2>
+    <p>These are the settings for the sentence above, exactly as Groundwork uses them. No hidden magic: you see the full plan before anything is built.</p>
+  </div>
+  <pre id="code" tabindex="0" aria-label="Cluster settings"></pre>
+</div></section>
+
+<section id="how" class="band"><div class="wrap">
+  <h2>From a sentence to a running cluster</h2>
+  <ol class="flow">
+    <li><h3>Run it yourself</h3><p>Start one container on your side, bring your own AI key (BYOK) and connect a cloud or your servers.</p></li>
+    <li><h3>Describe it</h3><p>The agents ask only for what's missing, such as the region or who needs access.</p></li>
+    <li><h3>Check the plan</h3><p>See the cost and every resource. A second agent reviews security.</p></li>
+    <li><h3>Approve it</h3><p>Exactly that plan is built. Delete it the same way when you're done.</p></li>
+  </ol>
+</div></section>
+
+<section id="compare" class="band"><div class="wrap">
+  <h2>The same cluster on three clouds</h2>
+  <p class="intro">Priced for the sentence you typed above.</p>
+  <div id="clouds" class="trio"></div>
+  <p class="small">Estimates with the fewest machines, from list prices of one region in the United States. Your region can differ, and the machines are close but not equal.</p>
+</div></section>
+
+<section id="containers" class="band pale"><div class="wrap">
+  <h2>Only need one Docker container?</h2>
+  <p class="intro">Skip Kubernetes. Give the image, see the price, approve the plan.</p>
+  <dl class="safe">
+    <div><dt>Online on AWS</dt><dd>It runs on Amazon ECS with a load balancer. There are no servers for you to look after.</dd></div>
+    <div><dt>It gets its own agent</dt><dd>When the app stays unhealthy, the Container keeper reads its health and logs, finds the cause and tells you what to change.</dd></div>
+    <div><dt>Safer updates</dt><dd>A new version starts next to the old one. If it doesn't work, AWS goes back to the old one.</dd></div>
+    <div><dt>You still decide</dt><dd>The agent can only read. Every change needs your yes.</dd></div>
+  </dl>
+</div></section>
+
+<section id="private" class="band"><div class="wrap">
+  <h2>It runs on your side. We can't see any of it.</h2>
+  <p class="intro">There is no Groundwork server in the middle, and the app sends nothing to us.</p>
+  <div class="where">
+    <div class="yours"><h3>Your environment</h3><ul><li>The Groundwork container</li><li>Your cloud sign-in</li><li>State files, plans and logs</li><li>Your clusters and everything in them</li></ul></div>
+    <div class="arrow">Chat text, settings, server addresses, plan summaries, container health and parts of logs</div>
+    <div class="claude"><h3>Your AI account (BYOK)</h3><p>The agents use Claude, made by Anthropic, with your own key and your own bill. Cloud keys are never sent, but chats are kept in your account until you delete them.</p></div>
+  </div>
+  <p>Want nothing to go to an AI company? Leave out the key. The designer, plans and approvals still work.</p>
+</div></section>
+
+<section id="security" class="band sky"><div class="wrap">
+  <h2>The agents can plan. Only you can build.</h2>
+  <div class="versus">
+    <div><h3>What the agents can do</h3><ul class="yes"><li>Ask you questions</li><li>Prepare settings and make a plan</li><li>Review security and cost</li><li>Explain what went wrong</li></ul></div>
+    <div><h3>What they can't do</h3><ul class="no"><li>Build or delete anything in your cloud</li><li>Approve a plan</li><li>See your cloud credentials</li><li>Change a plan after you approve it</li></ul></div>
+  </div>
+  <dl class="safe">
+    <div><dt>Keys stay out of the app</dt><dd>It uses the sign-in of the machine it runs on. No cloud key or SSH key goes in the chat, the database or the logs.</dd></div>
+    <div><dt>Ready-made limits on AWS</dt><dd>Our role template can't give itself admin access and can't read your S3 files, databases or secrets. On Azure and Google Cloud, you choose the roles.</dd></div>
+    <div><dt>Careful with your own servers</dt><dd>It confirms each server's identity first, and never touches a server that already has Kubernetes. A deletion removes only what it installed.</dd></div>
+    <div><dt>Safer deletes</dt><dd>A plan that removes anything needs the environment's name typed in first.</dd></div>
+  </dl>
+</div></section>
+
+<section id="different" class="band pale"><div class="wrap">
+  <h2>What is different here</h2>
+  <p class="intro">Many platforms start from code you already have. Groundwork starts from one sentence, and you never have to stay.</p>
+  <dl class="safe">
+    <div><dt>Compare before you choose</dt><dd>One design, priced on AWS, Azure and Google Cloud side by side. Switch with one click.</dd></div>
+    <div><dt>Know what a plan means</dt><dd>Before you say yes, it tells you in plain words if apps can stop, if data is lost, and how the cost changes.</dd></div>
+    <div><dt>No surprise from old versions</dt><dd>It shows when support for your Kubernetes version ends and what that costs. On AWS it plans the upgrade for you.</dd></div>
+    <div><dt>Leave whenever you want</dt><dd>Download your cluster as standard infrastructure code that works without Groundwork. Keep a record of every run you approved.</dd></div>
+  </dl>
+</div></section>
+
+<section id="cost" class="band"><div class="wrap">
+  <h2>What it costs</h2>
+  <div class="plans">
+    <div><p class="big">Free</p><h3>Groundwork</h3><p>When you run it yourself. <a href="pricing.html">Setup with help</a> costs extra.</p></div>
+    <div><p class="big" id="aws">…</p><h3 id="cloud">Your cloud, each month</h3><p>Rough estimate for the cluster above. You pay your cloud provider directly.</p></div>
+    <div><p class="big">Up to $5</p><h3>AI, for each chat</h3><p>Bring your own key (BYOK), and you pay that company directly. The default limit is $5, and you can change it.</p></div>
+  </div>
+</div></section>
+
+<section class="band pale"><div class="wrap limits">
+  <div><h2>What it can't do yet</h2><p>It's an early version, so start with a sandbox account.</p></div>
+  <ul><li>On AWS, Azure and Google Cloud, only a small development cluster has been built and deleted for real so far, not a production one. That was before the change to OpenTofu.</li><li>On your own servers, it was tested on Linux test machines, not yet on physical hardware. It needs Ubuntu or Debian and internet access. No VMware.</li><li>One password for the whole installation, with no separate team accounts.</li><li>The state file stays with the container, so back it up.</li><li>Upgrading Kubernetes, and continuing from the downloaded code, have not been tried on a real cluster yet.</li><li>No SOC 2 report or single sign-on.</li><li>Docker containers run on AWS only, over http without https, with no passwords or other secrets and no database. This is new: one small test app was built, updated and deleted on a real account.</li><li>Groundwork checks containers only while it is running.</li><li>For a Kubernetes cluster, it builds the cluster. Putting your apps in it is still up to you.</li></ul>
+</div></section>
+
+<section class="last"><div class="wrap"><h2>See your cluster before you pay for it</h2><a class="button go" href="app.html">Try the demo</a></div></section>
+</main>
+<footer class="bar"><div class="wrap"><span>Groundwork, early version</span><nav aria-label="Footer"><a href="features.html">Features</a><a href="#security">Security</a><a href="pricing.html">Pricing</a></nav></div></footer>
+<script type="module" src="demo-api.js"></script>
+<script type="module" src="home.js"></script>
+</body>
+</html>

@@ -4,4 +4,4 @@ Website and demo. AI agents plan your cloud, you approve it, and it is built in 
 
 The demo runs in your browser with sample data. It can't build anything.
 
-Questions or a setup? Open an issue. Issues are public, so never post keys or passwords.
+Questions or a setup? Write to sales@nebulens.dev.

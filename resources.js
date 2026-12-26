@@ -27,7 +27,7 @@ export function summaryLine(types) {
 
 export function resourceList(types, spec) {
   const left = { ...types }, rows = [];
-  const take = (match) => Object.keys(left).filter(match).map((t) => { const n = left[t]; delete left[t]; return [t, n]; });
+  const take = (match) => Object.keys(left).filter((t) => match(t)).map((t) => { const n = left[t]; delete left[t]; return [t, n]; });
   for (const [title, why, pattern] of GROUPS) {
     const found = take((t) => pattern.test(t));
     const nodes = spec.min_nodes === spec.max_nodes ? spec.min_nodes : `${spec.min_nodes} to ${spec.max_nodes}`;

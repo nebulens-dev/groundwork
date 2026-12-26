@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get started with Groundwork</title>
+<meta name="description" content="Install Groundwork on your own computer or server, and create your account there.">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="home.css">
+</head>
+<body class="site">
+<header class="bar"><div class="wrap">
+  <a class="mark" href="./"><img src="icon.svg" alt="" width="30" height="30">Groundwork</a>
+  <nav aria-label="Main"><a href="./#how">How it works</a><a href="features.html">Features</a><a href="./#security">Security</a><a href="pricing.html">Pricing</a><a href="contact.html">Contact</a><a class="button main" href="app.html">Try the demo</a></nav>
+</div></header>
+<main>
+<section class="band"><div class="wrap"><h1>Get started</h1><p class="intro">Groundwork runs on your side: your computer, or a small server in your cloud. You create your account there, not here.</p>
+<ol class="steps go-steps">
+  <li><h3>Ask for your copy</h3><p>The free plan costs nothing. Groundwork is in an early stage, so we give access by hand and answer by email in working hours.</p><p class="talk-to-us" data-label="Ask for a free copy" data-about="Free copy"></p></li>
+  <li><h3>Start it</h3><p>You need Docker. We send you a small folder with a guide. Its first steps give you access to the download, and take a few minutes. Then run in that folder:</p><pre>docker compose up -d
+docker compose logs groundwork</pre><p>The last line shows your <strong>setup code</strong>. It proves that this Groundwork is yours.</p></li>
+  <li><h3>Create your account</h3><p>Open <code>http://localhost:8080/app</code>. Enter the setup code, and choose your user ID and password. You are the owner.</p></li>
+  <li><h3>Connect your cloud and your AI key</h3><p>Groundwork gets limited access to your cloud, without saved cloud keys. Bring your own key for Claude, OpenAI, Gemini, Grok or OpenRouter.</p></li>
+  <li><h3>Describe what you need</h3><p>You get a plan with its price and everything that will be installed. Nothing is built until you say yes.</p></li>
+</ol>
+<div class="row"><a class="button" href="app.html">Try the demo</a></div></div></section>
+<section class="band pale"><div class="wrap"><h2>Where is my account saved?</h2><dl class="safe">
+  <div><dt>Only on your side</dt><dd>Your user ID is in the database of your own Groundwork. Of your password it keeps only a strong hash, which can't be turned back into the password.</dd></div>
+  <div><dt>We never see it</dt><dd>There is no Groundwork account on our side. We only know what you write in an email to us.</dd></div>
+  <div><dt>Your team</dt><dd>With Pro, you invite teammates with a link. You choose who can plan, who can approve, and who is an owner.</dd></div>
+  <div><dt>Delete my data</dt><dd>One button removes accounts, chats, plans and state files. It warns you first if something still runs in your cloud.</dd></div>
+</dl></div></section>
+</main>
+<footer class="bar"><div class="wrap"><span>Groundwork by <a href="https://nebulens.dev/">NebuLens</a>, early version</span><nav aria-label="Footer"><a href="features.html">Features</a><a href="pricing.html">Pricing</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refunds.html">Refunds</a></nav></div></footer>
+<script type="module" src="demo-api.js"></script>
+<script type="module" src="contact.js"></script>
+</body>
+</html>

@@ -9,6 +9,7 @@ let state = null;
 let view = {};              // hooks of the page on screen: update() and poll()
 let carry = null;           // form values kept while switching cloud
 let idea = null;            // settings read from a sentence, handed to the designer
+let wiped = false;          // after "Delete my data" the page stops asking the app
 let question = "";          // a question that waits until an AI key is added
 const lastMessage = {};     // chat id -> last message id shown
 
@@ -99,9 +100,9 @@ function topbar() {
   const link = (href, label) => el("a", { href, "aria-current": here.split("/")[0] === href ? "page" : null }, icon(href.slice(1)), label);
   $("top").replaceChildren(
     el("a", { class: "brand", href: "#home" }, el("img", { src: "icon.svg", alt: "" }), "Groundwork"),
-    link("#home", "Home"), link("#new", "Design"), link("#templates", "Templates"), link("#connect", "Cloud accounts"), state.ai ? link("#key", "AI key") : "", link("#rules", "Rules"), link("#activity", "Activity"), link("#example", "Example"), link("#plan", state.edition.pro ? "Plan: Pro" : "Plan: Free"),
+    link("#home", "Home"), link("#new", "Design"), link("#templates", "Templates"), isOwner() ? link("#connect", "Cloud accounts") : "", state.ai && isOwner() ? link("#key", "AI key") : "", link("#rules", "Rules"), link("#activity", "Activity"), state.me ? link("#team", "Team") : "", link("#example", "Example"), link("#plan", state.edition.pro ? "Plan: Pro" : "Plan: Free"),
     el("span", { class: "status" + (state.agents_ready ? " on" : "") }, state.agents_ready ? `Agents ready (${brain()?.label || "Claude"})` : state.ai ? "Agents need an AI key" : "Agents are off in the demo"),
-    state.login ? el("a", { href: "./", onclick: async (e) => { e.preventDefault(); await api("/logout", "POST").catch(() => {}); location.href = "/"; } }, "Sign out") : "");
+    state.login ? el("a", { href: "./", onclick: async (e) => { e.preventDefault(); await api("/logout", "POST").catch(() => {}); location.href = "/"; } }, state.me?.name ? `Sign out ${state.me.name}` : "Sign out") : "");
 }
 
 // ---------- shared: prompt box ----------
@@ -155,7 +156,7 @@ function homePage() {
     const live = state.environments.filter((e) => e.status !== "destroyed");
     lists.replaceChildren();
     draw();
-    first.replaceChildren(state.ai && !state.agents_ready ? el("div", { class: "note plain" }, el("strong", {}, "First, add your AI key. "), `The agents work with ${state.ai.choices.map((c) => c.label).join(", ")}. `,
+    first.replaceChildren(state.ai && !state.agents_ready && !isOwner() ? el("div", { class: "note plain" }, "The agents need an AI key. Ask an owner to add it.") : state.ai && !state.agents_ready ? el("div", { class: "note plain" }, el("strong", {}, "First, add your AI key. "), `The agents work with ${state.ai.choices.map((c) => c.label).join(", ")}. `,
       el("div", { class: "row" }, el("a", { class: "button main", href: "#key" }, "Add your AI key"), el("a", { class: "button", href: "#new" }, "Design without AI"))) : "");
     const count = (status) => live.filter((e) => e.status === status).length;
     const running = live.filter((e) => e.status === "ready").reduce((sum, e) => sum + (e.cost?.monthly_min_usd || 0), 0);
@@ -278,7 +279,7 @@ function history(env) {
       const changes = r.counts && Object.entries(r.counts).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(", ");
       return el("li", { class: r.status },
         el("div", {}, el("strong", {}, r.kind === "destroy" ? "Delete" : "Build"), el("span", {}, said[r.status] || r.status)),
-        el("div", { class: "small" }, when(r.created), changes ? `, ${changes}` : "", r.by_timer ? ", started by the delete timer" : r.approved ? ", approved by you" : "",
+        el("div", { class: "small" }, when(r.created), changes ? `, ${changes}` : "", r.by_timer ? ", started by the delete timer" : r.approved ? (r.approved_by ? `, approved by ${r.approved_by === state.me?.name ? "you" : r.approved_by}` : state.me?.id ? ", approved" : ", approved by you") : "",
           r.approved && !["applying"].includes(r.status) ? [" ", el("a", { href: `/api/plans/${r.id}/record`, download: "" }, "Download record")] : null));
     })));
 }
@@ -295,6 +296,9 @@ function track(env) {
   return el("ol", { class: "track", "aria-label": "Progress: " + statusText(env) }, steps.map((s, i) =>
     el("li", { class: i < now ? "done" : i === now ? "now" + (moving ? " moving" : "") + (failed ? " bad" : "") : "" }, s)));
 }
+
+const isOwner = () => !state.me || state.me.role === "owner";
+const mayApprove = () => state.me?.role !== "planner";  // the app checks this again itself
 
 function decision(env) {
   const plan = env.plan;
@@ -323,9 +327,10 @@ function decision(env) {
     s.findings.map((f) => el("div", { class: "note" }, f)),
     total && !deleting && !own ? el("p", {}, "Estimated cost: ", el("strong", {}, costChange)) : null,
     typed ? el("label", {}, `Type ${env.name} to confirm`, typed) : null,
-    el("h3", {}, "Do you want to proceed?"),
+    el("h3", {}, mayApprove() ? "Do you want to proceed?" : "Waiting for someone who can approve"),
+    mayApprove() ? null : el("p", { class: "small" }, "You can plan, but not build or delete. Ask an owner or approver to open this page."),
     el("div", { class: "row answers" },
-      el("button", { class: "go", type: "submit" }, deleting ? "Yes, delete it" : total ? (env.exists_in_aws ? "Yes, make the changes" : "Yes, build it") : "Yes"),
+      !mayApprove() ? null : el("button", { class: "go", type: "submit" }, deleting ? "Yes, delete it" : total ? (env.exists_in_aws ? "Yes, make the changes" : "Yes, build it") : "Yes"),
       el("button", { type: "button", class: "no", onclick: act(() => api(`/plans/${plan.id}/cancel`, "POST")) }, "No, go back")),
     el("p", { class: "small" }, deleting ? "Everything in this environment is removed. This can't be undone."
       : own ? "Installing starts right away. This plan is valid for one hour." : "Cloud charges start when building begins. This plan is valid for one hour."));
@@ -358,14 +363,17 @@ function softwareBox(env, uses) {
     el("a", { class: "small", href: `/api/environments/${env.id}/software`, download: "" }, "Download the list for your security team"));
 }
 
+const codeTile = (env) => state.edition.pro || env.sample ? el("a", { class: "tile", href: `/api/environments/${env.id}/code`, download: "" }, el("span", {}, "Your code"), el("b", {}, "Ready to download"), el("small", {}, "It works without Groundwork"))
+  : el("a", { class: "tile", href: "#plan" }, el("span", {}, "Your code"), el("b", {}, "Part of Pro"), el("small", {}, "Download it and keep it"));
+
 function takeaway(env, busy) {
   const code = `/api/environments/${env.id}/code`;
   return el("div", { class: "leave" },
     el("div", {}, el("h3", {}, "Take it with you"), el("p", { class: "small" }, "Standard infrastructure code (OpenTofu, Terraform format) that works without Groundwork, so you are never locked in."),
       env.exists_in_aws ? el("p", { class: "small" }, "To keep managing it from your own computer, download it with the state. The state can hold secrets, so keep it private. Then stop using Groundwork for this environment.") : null),
-    el("div", { class: "row" }, el("a", { class: "button", href: code, download: "" }, "Download code"),
+    el("div", { class: "row" }, state.edition.pro ? el("a", { class: "button", href: code, download: "" }, "Download code") : el("a", { class: "button", href: "#plan" }, "Download code (Pro)"),
       el("a", { class: "button", href: `/api/environments/${env.id}/software`, download: "" }, "Software list"),
-      env.exists_in_aws && !busy ? el("a", { class: "button", href: code + "?state=true", download: "" }, "Code with state") : null));
+      state.edition.pro && env.exists_in_aws && !busy ? el("a", { class: "button", href: code + "?state=true", download: "" }, "Code with state") : null));
 }
 
 const openLog = {};  // environment id -> open. The log starts closed
@@ -420,7 +428,7 @@ function resultHead(env) {
       tile("Kubernetes", sup?.version || "Not read yet", sup?.ends ? (sup.state === "over" ? "Support ended " : "Support until ") + day(sup.ends) : null, { over: "bad", soon: "warn" }[sup?.state]),
       tile(own ? "Servers" : "Machines", own ? String(env.servers.length) : range, own ? null : cloud.sizes[s.node_size]),
       tile("Cost a month", costText(env.cost), own ? null : sup?.extra_monthly_usd ? `plus ${money(sup.extra_monthly_usd)} for the old version` : "estimated", sup?.extra_monthly_usd ? "bad" : ""),
-      own ? null : el("a", { class: "tile", href: `/api/environments/${env.id}/code`, download: "" }, el("span", {}, "Your code"), el("b", {}, "Ready to download"), el("small", {}, "It works without Groundwork")),
+      own ? null : codeTile(env),
       tile("Who can reach it", own ? "Your firewall decides" : s.admin_cidrs.includes("0.0.0.0/0") ? "Everyone" : s.admin_cidrs.length ? s.admin_cidrs.length === 1 ? "1 address" : `${s.admin_cidrs.length} addresses` : "Private", own ? null : s.admin_cidrs.length ? s.admin_cidrs.join(", ") : "Only from inside its network", s.admin_cidrs.includes("0.0.0.0/0") ? "warn" : "")));
 }
 
@@ -648,7 +656,7 @@ function appHead(env) {
       tile("Working copies", h && h.wanted && !h.error ? `${h.healthy} of ${h.wanted}` : `${c.copies} wanted`, !h ? "Not checked yet" : h.error ? "Could not check" : "Checked every minute", bad ? "bad" : ""),
       tile("Image", c.image.split("/").pop(), state.container_sizes[c.size]),
       tile("Cost a month", costText(env.cost), "estimated"),
-      el("a", { class: "tile", href: `/api/environments/${env.id}/code`, download: "" }, el("span", {}, "Your code"), el("b", {}, "Ready to download"), el("small", {}, "It works without Groundwork")),
+      codeTile(env),
       tile("Who can open it", doors(c), c.visitors.includes("0.0.0.0/0") ? "No login in front of it" : c.visitors.join(", "), c.visitors.includes("0.0.0.0/0") ? "warn" : "")));
 }
 
@@ -1035,9 +1043,9 @@ function connectPage() {
 // ---------- free and Pro ----------
 
 const PLANS = [
-  ["One development cluster on AWS, Azure or Google Cloud", true], ["Live design, prices and cloud comparison", true], ["AI agents with your own key: Claude, OpenAI, Gemini, Grok or OpenRouter", true], ["You approve every plan, and you can download the code", true],
-  ["More than one environment", false], ["Production clusters", false], ["Docker containers, with the Container keeper agent", false], ["Your own servers", false],
-  ["Delete timers", false], ["Checks for changes made outside Groundwork", false], ["Planned Kubernetes upgrades", false], ["Rules and your own templates", false],
+  ["One development cluster on AWS, Azure or Google Cloud", true], ["Live design, prices and cloud comparison", true], ["AI agents with your own key: Claude, OpenAI, Gemini, Grok or OpenRouter", true], ["You approve every plan, and you see everything that gets installed", true],
+  ["Download the code of your environments", false], ["More than one environment", false], ["Production clusters", false], ["Docker containers, with the Container keeper agent", false], ["Your own servers", false],
+  ["Delete timers", false], ["Checks for changes made outside Groundwork", false], ["Planned Kubernetes upgrades", false], ["Rules and your own templates", false], ["Teammates with their own sign-in and role", false],
 ];
 
 // Why this design can't be built on the free plan, or nothing. The app checks it again itself.
@@ -1062,7 +1070,7 @@ function planPage() {
         el("section", { class: "sheet" + (now.pro ? " mine" : "") }, el("header", { class: "row between" }, el("h2", {}, "Pro"), now.pro ? el("span", { class: "chip" }, "Your plan") : null), el("p", { class: "big" }, `$${now.price} `, el("small", {}, "a month, for one installation")), list(true),
           now.pro ? null : el("a", { class: "button main", href: "pricing.html" }, "Get Pro"))),
       el("section", { class: "sheet" }, el("h2", {}, "Licence key"),
-        el("p", { class: "small" }, "The key is checked on this computer. Nothing is sent to us. When a licence ends, what you built keeps running, and you can still delete it and download its code."),
+        el("p", { class: "small" }, "The key is checked on this computer. Nothing is sent to us. When a licence ends, what you built keeps running, and you can still delete it. Download its code before the licence ends."),
         now.pro ? el("div", { class: "row" }, el("button", { type: "button", onclick: act(() => api("/licence", "DELETE")) }, "Remove this licence"))
           : el("form", { class: "stack", onsubmit: act(async () => { await api("/licence", "PUT", { key: key.value.trim() }); toast("Pro is on. Thank you!"); }) }, key, el("div", { class: "row" }, el("button", { class: "main", type: "submit" }, "Turn on Pro")))));
   });
@@ -1112,25 +1120,96 @@ function rulesPage() {
         el("label", {}, "Highest monthly cost of one environment, in dollars", money), el("label", {}, "Most nodes in one environment", nodes),
         el("fieldset", {}, el("legend", {}, "Allowed clouds"), clouds.map(([, label, box]) => el("label", { class: "check" }, box, label))),
         el("label", { class: "check" }, closed, "Never open the Kubernetes API to the whole internet"),
-        el("button", { class: "main", type: "submit" }, "Save rules")));
+        isOwner() ? el("button", { class: "main", type: "submit" }, "Save rules") : el("p", { class: "small" }, "Only an owner can change these rules.")));
   })().catch((error) => page.append(el("div", { class: "note bad" }, error.message)));
   return page;
 }
 
 const DID = { environment_saved: "Design saved", plan_started: "Plan started", plan_approved: "Plan approved", plan_declined: "Plan declined", apply_finished: "Run finished", job_interrupted: "Stopped by a restart",
-  connection_added: "Cloud account connected", check_started: "Check started", check_finished: "Check finished", timer_set: "Delete timer set", timer_removed: "Delete timer removed", timer_failed: "Delete timer failed", code_downloaded: "Code downloaded",
+  software_downloaded: "Software list downloaded", record_opened: "Run record opened", connection_added: "Cloud account connected", check_started: "Check started", check_finished: "Check finished", timer_set: "Delete timer set", timer_removed: "Delete timer removed", timer_failed: "Delete timer failed", code_downloaded: "Code downloaded",
   container_unhealthy: "Container not healthy", container_recovered: "Container healthy again", keeper_started: "Container keeper started", keeper_failed: "Container keeper could not start", keeper_on: "Container keeper switched on", keeper_off: "Container keeper switched off",
-  rules_changed: "Rules changed", template_added: "Template saved", template_removed: "Template removed", licence_added: "Pro licence added", licence_removed: "Pro licence removed", ai_key_added: "AI key added", ai_key_removed: "AI key removed" };
+  rules_changed: "Rules changed", template_added: "Template saved", template_removed: "Template removed", licence_added: "Pro licence added", licence_removed: "Pro licence removed", ai_key_added: "AI key added", ai_key_removed: "AI key removed",
+  owner_created: "First account created", teammate_invited: "Invitation made", teammate_joined: "Teammate joined", teammate_removed: "Teammate removed", role_changed: "Role changed", password_changed: "Password changed", password_link_made: "New password link made", link_cancelled: "Link cancelled" };
 
 function activityPage() {
   const page = el("div", { class: "wrap" });
   api("/activity").then((rows) => page.append(
     el("header", { class: "page-head" }, el("div", {}, el("h1", {}, "Activity"), el("p", { class: "small" }, "The last 100 things that happened."))),
-    el("section", { class: "section" }, rows.length ? el("div", { class: "table" }, el("table", {}, el("thead", {}, el("tr", {}, ["When", "What", "Environment", "Details"].map((t) => el("th", {}, t)))),
-      el("tbody", {}, rows.map((r) => el("tr", {}, el("td", {}, when(r.at)), el("td", {}, DID[r.action] || r.action.replaceAll("_", " ")), el("td", {}, r.env || ""),
+    el("section", { class: "section" }, rows.length ? el("div", { class: "table" }, el("table", {}, el("thead", {}, el("tr", {}, ["When", "Who", "What", "Environment", "Details"].map((t) => el("th", {}, t)))),
+      el("tbody", {}, rows.map((r) => el("tr", {}, el("td", {}, when(r.at)), el("td", {}, r.by || ""), el("td", {}, DID[r.action] || r.action.replaceAll("_", " ")), el("td", {}, r.env || ""),
         el("td", { class: "wide" }, { apply: "Build", destroy: "Delete" }[r.note] || r.note)))))) : el("p", {}, "Nothing has happened yet."))))
     .catch((error) => page.append(el("div", { class: "note bad" }, error.message)));
   return page;
+}
+
+// ---------- team and account ----------
+
+const ROLES = { planner: ["Can plan", "Designs, chats and makes plans. Can't build or delete."], approver: ["Can approve", "Also says yes to building and deleting."], owner: ["Owner", "Can do everything, also accounts, keys, rules and people."] };
+
+function teamPage() {
+  const page = el("div", { class: "wrap people-page" }), me = state.me, owner = me.role === "owner", people = el("div", { class: "stack" });
+  const field = (label, input) => el("label", {}, label, input);
+  const secret = (fill) => el("input", { type: "password", autocomplete: fill, maxLength: 200, required: true });
+  const roles = (now, label) => el("select", { "aria-label": label }, Object.entries(ROLES).map(([k, [name]]) => el("option", { value: k, selected: k === now }, name)));
+
+  const showLink = (link, text) => {
+    const url = `${location.origin}/join#${link}`, box = el("input", { value: url, readOnly: true, "aria-label": "Link", onfocus: () => box.select() });
+    fresh.replaceChildren(el("div", { class: "note good stack" }, el("strong", {}, text), box, el("div", {}, el("button", { type: "button", onclick: copy(url) }, "Copy the link")),
+      el("span", { class: "small" }, "Send it only to that person, in a private message. It works once. You can't see it again after you leave this page.")));
+  };
+  const fresh = el("div");
+  async function drawPeople() {
+    const now = await api("/team"), pick = roles("planner", "What can they do?"), about = el("p", { class: "small" }), tell = () => { about.textContent = ROLES[pick.value][1]; };
+    pick.addEventListener("change", tell);
+    tell();
+    const change = (fn) => act(async () => { await fn(); await drawPeople(); });
+    people.replaceChildren(
+      el("ul", { class: "rows people" }, now.people.map((p) => {
+        const role = roles(p.role, `Role of ${p.name}`), sure = el("details", {}, el("summary", {}, "Remove"), el("button", { type: "button", class: "danger", onclick: change(() => api("/team/" + p.id, "DELETE")) }, `Yes, remove ${p.name}`));
+        role.addEventListener("change", async () => { try { await api("/team/" + p.id, "PUT", { role: role.value }); toast(`${p.name}: ${ROLES[role.value][0]}`); } catch (error) { toast(error.message); } await drawPeople(); });
+        return el("li", {}, el("div", {}, el("strong", {}, p.name, p.id === me.id ? " (you)" : ""), el("p", { class: "small" }, p.seen ? `Last sign-in ${when(p.seen)}` : "Never signed in")),
+          p.id === me.id ? el("span", { class: "chip" }, ROLES[p.role][0]) : el("div", { class: "row" }, role,
+            el("button", { type: "button", onclick: act(async () => showLink((await api(`/team/${p.id}/reset`, "POST")).link, `New password link for ${p.name}. It ends in 1 day.`)) }, "Forgot password"), sure));
+      }), now.links.map((l) => el("li", {}, el("div", {}, el("strong", {}, l.name ? `Password link for ${l.name}` : `Open invitation: ${ROLES[l.role][0]}`), el("p", { class: "small" }, `Ends ${when(l.expires)}`)),
+        el("button", { type: "button", onclick: change(() => api("/team/links/" + l.id, "DELETE")) }, "Cancel")))),
+      state.edition.pro ? el("form", { class: "stack", onsubmit: act(async () => { const { link } = await api("/team/links", "POST", { role: pick.value }); await drawPeople(); showLink(link, "The invitation is ready. It ends in 7 days."); }) },
+        el("h3", {}, "Invite a teammate"), field("What can they do?", pick), about, el("div", {}, el("button", { class: "main", type: "submit" }, "Make an invitation link")))
+        : el("div", { class: "note pro" }, el("strong", {}, "Teammates are part of Pro."), " The free plan is for one person. ", el("a", { href: "#plan" }, "See Pro")));
+  }
+
+  const old = secret("current-password"), fresh1 = secret("new-password"), fresh2 = secret("new-password");
+  const mine = !me.id ? el("section", { class: "sheet stack" }, el("h2", {}, "Create your account"),
+    el("p", {}, "Now anyone who uses this computer can open Groundwork. With an account it asks for your user ID and password, and you can add teammates."),
+    el("p", { class: "small" }, "It is saved only on this computer. We never see it."), el("div", {}, el("a", { class: "button main", href: "/setup" }, "Create my account")))
+    : el("section", { class: "sheet" }, el("h2", {}, "Your account"), el("p", {}, el("strong", {}, me.name), ` · ${ROLES[me.role][0]}`),
+      el("details", {}, el("summary", {}, "Change my password"), el("form", { class: "stack", onsubmit: act(async () => {
+        if (fresh1.value !== fresh2.value) throw new Error("The two new passwords are not the same.");
+        await api("/me/password", "PUT", { old: old.value, new: fresh1.value });
+        old.value = fresh1.value = fresh2.value = "";
+        toast("Your password is changed. Other computers are signed out.");
+      }) }, field("Password now", old), field("New password", fresh1), field("New password again", fresh2), el("p", { class: "small" }, "At least 12 characters."), el("div", {}, el("button", { type: "submit" }, "Change password")))));
+  add(page, el("header", { class: "page-head" }, el("div", {}, el("h1", {}, "Team"), el("p", { class: "small" }, "Accounts live only in this Groundwork, on your side."))), mine,
+    owner && me.id ? el("section", { class: "sheet stack" }, el("h2", {}, "People"), fresh, people) : null, owner ? wipeBox(me) : null);
+  if (owner && me.id) drawPeople().catch((error) => people.replaceChildren(el("div", { class: "note bad" }, error.message)));
+  return page;
+}
+
+function wipeBox(me) {
+  const live = state.environments.filter((e) => e.exists_in_aws).map((e) => e.name);
+  const word = el("input", { required: true, autocomplete: "off", spellcheck: false, placeholder: "delete my data" }), pass = el("input", { type: "password", autocomplete: "current-password", maxLength: 200, required: true });
+  const leave = el("input", { type: "checkbox", required: true });
+  return el("section", { class: "sheet stack wipe" }, el("h2", { class: "danger" }, "Delete my data"),
+    el("p", {}, "Removes everything Groundwork keeps on this machine: accounts, designs, chats, plans, logs, state files, your AI key and a licence you pasted here. An AI key that you wrote in a settings file (.env) comes back after a restart, so remove it there. The agents that Groundwork made in your Claude account stay until you delete them there."),
+    live.length ? el("div", { class: "note bad" }, el("strong", {}, `Still running in your cloud: ${live.join(", ")}. `), "Deleting your data doesn't delete them. They keep costing money, and Groundwork can't change or delete them any more. Delete them first" + (state.edition.pro ? ", or download “Code with state” for each one." : ".")) : null,
+    el("details", {}, el("summary", {}, "I want to delete everything"), el("form", { class: "stack", onsubmit: act(async () => {
+      const done = await api("/data/delete", "POST", { confirm: word.value.trim().toLowerCase(), password: me.id ? pass.value : "", leave_running: !!live.length && leave.checked });
+      const rest = [done.claude_chats_left ? `${done.claude_chats_left} chat(s) could not be deleted at Claude. Delete them in your Claude Console.` : "", done.stuck.length ? `Some files were in use: ${done.stuck.join(", ")}. Restart Groundwork and do this again.` : ""].filter(Boolean);
+      document.body.replaceChildren(el("div", { class: "wrap gone" }, el("div", { class: "sheet stack" }, el("h1", {}, "Your data is deleted"), rest.map((t) => el("div", { class: "note" }, t)),
+        el("p", {}, "Backups that you made yourself, and access roles in your cloud, are still there. Remove them if you don't need them."), state.login ? el("p", {}, "To start again, make a new account. If it asks for a setup code, you find it in the log of Groundwork, or it is your setup password.") : null, el("a", { class: "button main", href: "app.html" }, "Start again"))));
+      wiped = true;
+    }) }, live.length ? el("label", { class: "check" }, leave, "Leave them running. I will manage them myself.") : null,
+      el("label", {}, "Type “delete my data” to confirm", word), me.id ? el("label", {}, "Your password", pass) : null, el("p", { class: "small" }, "This can't be undone."),
+      el("div", {}, el("button", { class: "danger", type: "submit" }, "Delete everything")))));
 }
 
 // ---------- routing and refreshing ----------
@@ -1138,7 +1217,7 @@ function activityPage() {
 function show() {
   const [name, id] = (location.hash.slice(1) || "home").split("/");
   view = {};
-  const page = { env: environmentPage, new: designPage, edit: designPage, connect: connectPage, key: state.ai && keyPage, templates: templatesPage, rules: rulesPage, activity: activityPage, plan: planPage, example: examplePage, chat: id && chatPage }[name] || homePage;
+  const page = { env: environmentPage, new: designPage, edit: designPage, connect: connectPage, key: state.ai && keyPage, templates: templatesPage, rules: rulesPage, activity: activityPage, team: state.me && teamPage, plan: planPage, example: examplePage, chat: id && chatPage }[name] || homePage;
   $("main").replaceChildren(page(id));
   $("main").scrollTop = 0;
   topbar();
@@ -1147,7 +1226,8 @@ function show() {
 }
 
 async function refresh() {
-  const look = () => [state.ai?.active, state.agents_ready, state.edition.pro].join(), before = look();
+  if (wiped) return;
+  const look = () => [state.ai?.active, state.agents_ready, state.edition.pro, state.me?.role].join(), before = look();
   state = await api("/state");
   if (look() !== before) topbar();
   view.update?.();

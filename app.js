@@ -846,7 +846,13 @@ function keyPage() {
     where.replaceChildren("No key yet? ", el("a", { href: c.get_key, target: "_blank", rel: "noopener noreferrer" }, `Make one at ${c.company}`),
       `. It needs an API account with credit; a normal chat subscription is often not enough. The agents use ${c.models.join(" and ")}.`);
   };
-  const go = async () => { const text = question; question = ""; if (text) await askAgents(text); };
+  const go = async () => {  // on to the waiting question, or to the place where one is asked
+    const text = question;
+    question = "";
+    if (text) return askAgents(text);
+    location.hash = "#home";
+    setTimeout(() => document.querySelector(".prompt textarea")?.focus(), 100);
+  };
   add(page,
     el("header", { class: "page-head" }, el("div", {}, el("h1", {}, "AI key"), el("p", { class: "small" }, "Bring your own key (BYOK). The agents use it, and you pay the AI company directly."))),
     question ? el("div", { class: "note plain" }, el("strong", {}, "Your question is ready: "), question, el("br"), "It is sent as soon as your key is accepted.",
@@ -856,7 +862,7 @@ function keyPage() {
       const value = key.value.trim();
       await api("/ai-key", "PUT", { company: picked.id, key: value });
       key.value = "";
-      toast(`${picked.label} is ready.`);
+      toast(question ? `${picked.label} is ready.` : `${picked.label} is ready. Now describe what you need.`);
       await go();
     }) },
       el("h2", {}, "Add a key"),

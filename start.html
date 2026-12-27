@@ -2,78 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Install Groundwork</title>
-<meta name="description" content="Install Groundwork on your own computer or server, in AWS, Azure or Google Cloud with one button, or on your own computer.">
+<title>Groundwork is paused</title>
+<meta name="description" content="Groundwork is an early preview and is paused.">
 <link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="home.css">
 </head>
 <body class="site">
+<p class="paused"><strong>Early preview, paused.</strong> We take no new installs or orders for now. You can still try the demo.</p>
 <header class="bar"><div class="wrap">
   <a class="mark" href="./"><img src="icon.svg" alt="" width="30" height="30">Groundwork</a>
   <nav aria-label="Main"><a href="./#how">How it works</a><a href="features.html">Features</a><a href="./#security">Security</a><a href="pricing.html">Pricing</a><a href="contact.html">Contact</a><a class="button main" href="app.html">Try the demo</a></nav>
 </div></header>
 <main>
-<section class="band"><div class="wrap"><h1>Install Groundwork</h1><p class="intro">Groundwork runs on your side, in your own cloud or on your own computer. You create your account there, not here.</p>
-<div><h2>1. Ask for your download link</h2><p class="intro">The free plan costs nothing. We answer by email in working hours. The link works for 7 days.</p></div><p class="talk-to-us" data-label="Ask for a free copy" data-about="Free copy"></p>
-<h2 id="where">2. Choose where it runs</h2>
-<div class="trio places">
-  <article><h3>In my AWS</h3><p>No Docker needed. About 7 minutes, and about $22 a month to AWS.</p><p><a class="button go" href="https://console.aws.amazon.com/cloudformation/home#/stacks/quickcreate?templateURL=https%3A%2F%2Fgroundwork-templates-3de6394a41.s3.us-east-1.amazonaws.com%2Fgroundwork-aws.yaml&amp;stackName=groundwork" target="_blank" rel="noopener">Install in my AWS</a></p>
-    <ol><li>Sign in to AWS and paste your download link.</li><li>Tick the box about IAM and press <strong>Create stack</strong>.</li><li>When it says CREATE_COMPLETE, open <strong>Outputs</strong> and then the link <strong>OpenThisFirst</strong>.</li></ol></article>
-  <article><h3>In my Azure</h3><p>No Docker needed. About 5 minutes, and about $40 a month to Azure.</p><p><a class="button go" href="https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fgroundwork.nebulens.dev%2Fgroundwork-azure.json" target="_blank" rel="noopener">Install in my Azure</a></p>
-    <ol><li>Sign in as an Owner of the subscription. A subscription just for this is safest, because Groundwork gets rights to build in it.</li><li>Choose a region, paste your download link and press <strong>Create</strong>.</li><li>When it is complete, open <strong>Outputs</strong> and then the link <strong>openThisFirst</strong>.</li></ol></article>
-  <article><h3>In my Google Cloud</h3><p>No Docker needed. About 5 minutes, and about $20 a month to Google.</p><p><a class="button go" href="https://shell.cloud.google.com/?show=terminal" target="_blank" rel="noopener">Open Google Cloud Shell</a></p>
-    <ol><li>Choose a project just for this: <code>gcloud config set project YOUR-PROJECT-ID</code></li><li>Run these two lines, with your download link between the quotes:</li></ol><pre>curl -fsSLO https://groundwork.nebulens.dev/groundwork-google.sh
-bash groundwork-google.sh install 'YOUR DOWNLOAD LINK'</pre><p class="small">At the end it shows the link to create your account.</p></article>
-  <article><h3>On my computer</h3><p>For trying it out. You need Docker and a GitHub account. About 15 minutes, and no server costs.</p><p><a class="button" href="#computer">Show the steps</a></p></article>
-</div>
-<div class="note"><strong>Good to know:</strong> the server needs no web address of your own. It gets a number as its address, with a real https certificate. Only the web ports are open to the internet.</div>
-<h2 id="next">3. After the install</h2>
-<div class="trio"><article><h3>Create your account</h3><p>The link from the install already holds your setup code. Choose your user ID and password. You are the owner.</p></article><article><h3>Add your AI key</h3><p>Claude, OpenAI, Gemini, Grok or OpenRouter. The AI company bills you for what the agents use. It is saved encrypted on your side.</p></article><article><h3>Connect your cloud</h3><p>Open <strong>Cloud accounts</strong> and follow the steps. In AWS, one button makes the limited role.</p></article><article><h3>Say what you need</h3><p>Write it in the chat. You get a plan with its price. Nothing is built until you say yes.</p></article></div>
-<div class="row"><a class="button" href="app.html">Try the demo</a></div></div></section>
-<section class="band pale" id="computer"><div class="wrap"><h2>On your own computer, step by step</h2>
-<div class="note"><strong>You need:</strong> <a href="https://docs.docker.com/get-started/get-docker/">Docker</a> (on Windows and Mac: Docker Desktop, started) and a free <a href="https://github.com/signup">GitHub account</a> for the download.</div>
-<ol class="steps go-steps">
-  <li id="ask"><h3>Ask for your copy</h3><p>Send us your GitHub name. You get two things: an invitation from GitHub, and a small folder with the settings.</p><p class="talk-to-us" data-label="Ask for a free copy" data-about="Free copy"></p></li>
-  <li id="token"><h3>Get access to the download</h3><p>Accept the invitation in the email from GitHub. Then <a href="https://github.com/settings/tokens/new?scopes=read:packages&amp;description=Groundwork">make a download token</a>: choose only <code>read:packages</code>, press <strong>Generate token</strong> and copy it. Don't send it to anyone, including us.</p></li>
-  <li id="login"><h3>Sign in to the download</h3><p>Open a terminal (on Windows: PowerShell). Put your own GitHub name in this command. When it asks for a password, paste the token. You don't see it while you paste, and that is normal.</p><pre>docker login ghcr.io -u YOUR_GITHUB_NAME</pre><p class="small">It worked when you see: Login Succeeded</p></li>
-  <li id="run"><h3>Start Groundwork</h3><p>Unpack the folder we sent. In the terminal, go into that folder with <code>cd</code>. Copy <code>env-example.txt</code> to <code>.env</code>. You can leave everything in it empty.</p><pre>cp env-example.txt .env</pre><p>Then start it. The first time takes a few minutes.</p><pre>docker compose up -d</pre></li>
-  <li id="code"><h3>Find your setup code</h3><p>The code proves that this Groundwork is yours. You need it only once. If you set your own password in <code>.env</code>, use that instead.</p><pre>docker compose logs groundwork</pre><p>Look for the line that starts with <strong>Setup code:</strong> and copy what follows.</p></li>
-  <li id="account"><h3>Create your account</h3><p>Open this address on the same computer. Paste the setup code, and choose your user ID and password. You are the owner.</p><pre>http://localhost:8080/app</pre></li>
-  <li id="key"><h3>Add your AI key</h3><p>Open <strong>AI key</strong> and paste a key from Claude, OpenAI, Gemini, Grok or OpenRouter. The AI company bills you for what the agents use. The key is saved encrypted on your side. Without a key you can still design, plan and build.</p></li>
-  <li id="cloud"><h3>Connect your cloud</h3><p>Open <strong>Cloud accounts</strong> and follow the steps for AWS, Azure, Google Cloud or your own servers. The file <code>.env</code> explains how Groundwork signs in to each one.</p></li>
-  <li id="first"><h3>Describe what you need</h3><p>Write it in the chat on <strong>Home</strong>. You get a plan with its price and everything that will be installed. Nothing is built until you say yes.</p></li>
-</ol></div></section>
-<section class="band" id="help"><div class="wrap"><h2>If something doesn't work</h2><dl class="safe">
-  <div><dt>The cloud install stops</dt><dd>The message says which step failed. Most often the download link is older than 7 days: ask for a new one, delete the failed install and start again.</dd></div>
-  <div><dt>"denied" or "unauthorized"</dt><dd>The download needs three things: the accepted invitation, a token with <code>read:packages</code>, and your own GitHub name in the command.</dd></div>
-  <div><dt>"Cannot connect to the Docker daemon"</dt><dd>Docker is not running. Open Docker Desktop, wait until it says it is running, and try again.</dd></div>
-  <div><dt>"port is already allocated"</dt><dd>Another program uses port 8080. Stop that program, then run <code>docker compose up -d</code> again.</dd></div>
-  <div><dt>The page doesn't open</dt><dd>Wait a minute, then run <code>docker compose ps</code>. It should say <strong>healthy</strong>. The page opens only on the computer that runs Groundwork.</dd></div>
-  <div><dt>I closed the page before I made an account</dt><dd>Open the same address again. The code still works until the first account exists.</dd></div>
-  <div><dt>Still stuck?</dt><dd><a href="contact.html">Write to us</a> and say which step you are on. Never send passwords, tokens or keys.</dd></div>
-</dl></div></section>
-<section class="band pale" id="care"><div class="wrap"><h2>Update, back up, remove</h2>
-<div class="note bad"><strong>Before you remove Groundwork:</strong> delete your environments in the app first. They keep costing money, and without the records on this server Groundwork can't delete them.</div>
-<h3>In your cloud</h3>
-<dl class="safe">
-  <div><dt>Update</dt><dd>Ask us for a new download link. AWS (Session Manager) and Azure (Run command): run <code>sudo /opt/groundwork/server.sh update 'LINK'</code> on the server. Google: run <code>bash groundwork-google.sh update 'LINK'</code> in Cloud Shell. Accounts and records stay.</dd></div>
-  <div><dt>Back up</dt><dd>Everything is on the disk <code>groundwork-data</code>. Turn on snapshots for it in your cloud.</dd></div>
-  <div><dt>Remove</dt><dd>AWS: delete the stack. A last snapshot of the data stays, and you can delete it too. Azure: delete the resource group <code>groundwork</code>, then its two roles under Access control. Google: run <code>bash groundwork-google.sh remove</code>.</dd></div>
-</dl>
-<h3>On your computer</h3>
-<ol class="steps go-steps plain">
-  <li><h3>Back up</h3><p>Groundwork needs its records to change or delete what it built. This saves them in the current folder. Keep the file private.</p><pre>docker compose stop
-docker run --rm -v groundwork_data:/data -v "${PWD}:/backup" alpine tar czf /backup/groundwork-backup.tgz -C /data .
-docker compose start</pre></li>
-  <li><h3>Update</h3><p>Make a backup first.</p><pre>docker compose pull
-docker compose up -d</pre></li>
-  <li><h3>Remove</h3><p>This removes Groundwork and all its data. It can't be undone.</p><pre>docker compose down -v</pre></li>
-</ol></div></section>
-<section class="band"><div class="wrap"><h2>Where is my account saved?</h2><dl class="safe">
-  <div><dt>Only on your side</dt><dd>Your user ID is in the database of your own Groundwork. Of your password it keeps only a strong hash, which can't be turned back into the password.</dd></div>
-  <div><dt>We never see it</dt><dd>There is no Groundwork account on our side. We only know what you write in an email to us.</dd></div>
-  <div><dt>Your team</dt><dd>With Pro, you invite teammates with a link. You choose who can plan, who can approve, and who is an owner.</dd></div>
-  <div><dt>Delete my data</dt><dd>One button removes accounts, chats, plans and state files. It warns you first if something still runs in your cloud.</dd></div>
-</dl></div></section>
+<section class="band"><div class="wrap"><h1>Groundwork is paused</h1><p class="intro">It is an early preview, and there are no new installs for now. The demo still works in your browser with sample data.</p><div class="row"><a class="button go" href="app.html">Try the demo</a><a class="button" href="contact.html">Write to us</a></div></div></section>
 </main>
 <footer class="bar"><div class="wrap"><span>Groundwork by <a href="https://nebulens.dev/">NebuLens</a>, early version</span><nav aria-label="Footer"><a href="features.html">Features</a><a href="pricing.html">Pricing</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refunds.html">Refunds</a></nav></div></footer>
 <script type="module" src="demo-api.js"></script>

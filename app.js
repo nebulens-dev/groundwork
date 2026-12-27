@@ -892,7 +892,7 @@ function keyPage() {
   const page = el("div", { class: "wrap keys" });
   let picked = state.ai.choices.find((c) => !c.ready) || state.ai.choices[0];
   const key = el("input", { type: "password", required: true, autocomplete: "off", spellcheck: false, maxLength: 500, placeholder: "Paste the key" });
-  const where = el("p", { class: "small" }), title = el("span"), mine = el("div");
+  const where = el("p", { class: "small" }), title = el("span"), mine = el("div"), keep = el("input", { type: "checkbox", checked: true });
   const pick = (c) => {
     picked = c;
     key.value = "";
@@ -914,7 +914,7 @@ function keyPage() {
     mine,
     el("form", { class: "sheet", onsubmit: act(async () => {
       const value = key.value.trim();
-      await api("/ai-key", "PUT", { company: picked.id, key: value });
+      await api("/ai-key", "PUT", { company: picked.id, key: value, save: keep.checked });
       key.value = "";
       toast(question ? `${picked.label} is ready.` : `${picked.label} is ready. Now describe what you need.`);
       await go();
@@ -923,9 +923,10 @@ function keyPage() {
       el("div", { class: "kinds brains", role: "radiogroup", "aria-label": "AI company" }, state.ai.choices.map((c) => el("label", {},
         el("input", { type: "radio", name: "company", checked: c === picked, onchange: () => pick(c) }), el("span", {}, c.label, el("small", {}, c.id === "openrouter" ? "One key for many AI companies" : c.company))))),
       el("label", {}, title, key), where,
+      el("label", { class: "check" }, keep, "Save the key, encrypted. Without this, paste it again after every restart."),
       el("ul", { class: "types" }, [
         "The key goes from this page to Groundwork on your side, and from there only to the company you chose. We never see it.",
-        "It stays in memory and is not saved. After Groundwork restarts, paste it again. On a server you can put it in the .env file instead.",
+        "It is saved encrypted on your side, so you paste it only once. Nobody can read it back on this page. Remove deletes it.",
         "Chats, settings, plan summaries and parts of logs go to that company. Cloud keys never do.",
       ].map((t) => el("li", {}, t))),
       el("button", { class: "main", type: "submit" }, question ? "Check the key and ask" : "Check and use this key")));
@@ -934,7 +935,7 @@ function keyPage() {
     const have = state.ai.choices.filter((c) => c.ready);
     mine.replaceChildren(have.length ? el("section", { class: "sheet" }, el("h2", {}, "Your keys"),
       el("ul", { class: "rows" }, have.map((c) => el("li", {},
-        el("div", {}, el("strong", {}, c.label), el("p", { class: "small" }, c.id === state.ai.active ? "New chats use this one." : "Ready.")),
+        el("div", {}, el("strong", {}, c.label), el("p", { class: "small" }, (c.id === state.ai.active ? "New chats use this one. " : "Ready. ") + (c.saved ? "Saved, encrypted." : "Not saved: gone after a restart, unless it is in your settings file."))),
         el("div", { class: "row" }, c.id === state.ai.active ? null : el("button", { type: "button", onclick: act(async () => { await api("/ai", "PUT", { company: c.id }); await go(); }) }, "Use this"),
           el("button", { type: "button", onclick: act(() => api("/ai-key/" + c.id, "DELETE")) }, "Remove"))))),
       el("p", { class: "small" }, "A chat stays with the AI company it started with.")) : "");
@@ -1151,7 +1152,8 @@ const DID = { environment_saved: "Design saved", plan_started: "Plan started", p
   software_downloaded: "Software list downloaded", record_opened: "Run record opened", connection_added: "Cloud account connected", check_started: "Check started", check_finished: "Check finished", timer_set: "Delete timer set", timer_removed: "Delete timer removed", timer_failed: "Delete timer failed", code_downloaded: "Code downloaded",
   container_unhealthy: "Container not healthy", container_recovered: "Container healthy again", keeper_started: "Container keeper started", keeper_failed: "Container keeper could not start", keeper_on: "Container keeper switched on", keeper_off: "Container keeper switched off",
   rules_changed: "Rules changed", template_added: "Template saved", template_removed: "Template removed", licence_added: "Pro licence added", licence_removed: "Pro licence removed", ai_key_added: "AI key added", ai_key_removed: "AI key removed",
-  owner_created: "First account created", teammate_invited: "Invitation made", teammate_joined: "Teammate joined", teammate_removed: "Teammate removed", role_changed: "Role changed", password_changed: "Password changed", password_link_made: "New password link made", link_cancelled: "Link cancelled" };
+  owner_created: "First account created", teammate_invited: "Invitation made", teammate_joined: "Teammate joined", teammate_removed: "Teammate removed", role_changed: "Role changed", password_changed: "Password changed", password_link_made: "New password link made", link_cancelled: "Link cancelled",
+  github_on: "GitHub sign-in switched on", github_off: "GitHub sign-in switched off", github_connected: "GitHub account connected", github_disconnected: "GitHub account disconnected" };
 
 function activityPage() {
   const page = el("div", { class: "wrap" });
@@ -1189,7 +1191,7 @@ function teamPage() {
       el("ul", { class: "rows people" }, now.people.map((p) => {
         const role = roles(p.role, `Role of ${p.name}`), sure = el("details", {}, el("summary", {}, "Remove"), el("button", { type: "button", class: "danger", onclick: change(() => api("/team/" + p.id, "DELETE")) }, `Yes, remove ${p.name}`));
         role.addEventListener("change", async () => { try { await api("/team/" + p.id, "PUT", { role: role.value }); toast(`${p.name}: ${ROLES[role.value][0]}`); } catch (error) { toast(error.message); } await drawPeople(); });
-        return el("li", {}, el("div", {}, el("strong", {}, p.name, p.id === me.id ? " (you)" : ""), el("p", { class: "small" }, p.seen ? `Last sign-in ${when(p.seen)}` : "Never signed in")),
+        return el("li", {}, el("div", {}, el("strong", {}, p.name, p.id === me.id ? " (you)" : ""), el("p", { class: "small" }, (p.seen ? `Last sign-in ${when(p.seen)}` : "Never signed in") + (p.github_name ? ` · GitHub: ${p.github_name}` : ""))),
           p.id === me.id ? el("span", { class: "chip" }, ROLES[p.role][0]) : el("div", { class: "row" }, role,
             el("button", { type: "button", onclick: act(async () => showLink((await api(`/team/${p.id}/reset`, "POST")).link, `New password link for ${p.name}. It ends in 1 day.`)) }, "Forgot password"), sure));
       }), now.links.map((l) => el("li", {}, el("div", {}, el("strong", {}, l.name ? `Password link for ${l.name}` : `Open invitation: ${ROLES[l.role][0]}`), el("p", { class: "small" }, `Ends ${when(l.expires)}`)),
@@ -1209,11 +1211,50 @@ function teamPage() {
         await api("/me/password", "PUT", { old: old.value, new: fresh1.value });
         old.value = fresh1.value = fresh2.value = "";
         toast("Your password is changed. Other computers are signed out.");
-      }) }, field("Password now", old), field("New password", fresh1), field("New password again", fresh2), el("p", { class: "small" }, "At least 12 characters."), el("div", {}, el("button", { type: "submit" }, "Change password")))));
+      }) }, field("Password now", old), field("New password", fresh1), field("New password again", fresh2), el("p", { class: "small" }, "At least 12 characters."), el("div", {}, el("button", { type: "submit" }, "Change password")))), myGithub(me));
   add(page, el("header", { class: "page-head" }, el("div", {}, el("h1", {}, "Team"), el("p", { class: "small" }, "Accounts live only in this Groundwork, on your side."))), mine,
-    owner && me.id ? el("section", { class: "sheet stack" }, el("h2", {}, "People"), fresh, people) : null, owner ? wipeBox(me) : null);
+    owner && me.id ? el("section", { class: "sheet stack" }, el("h2", {}, "People"), fresh, people) : null, owner && me.id ? githubBox() : null, owner ? wipeBox(me) : null);
   if (owner && me.id) drawPeople().catch((error) => people.replaceChildren(el("div", { class: "note bad" }, error.message)));
   return page;
+}
+
+function myGithub(me) {
+  if (me.github_name) return el("div", { class: "row" }, el("span", {}, "Connected to GitHub as ", el("strong", {}, me.github_name)),
+    el("button", { type: "button", onclick: act(async () => { await api("/me/github", "DELETE"); toast("GitHub is disconnected."); show(); }) }, "Disconnect"));
+  if (!state.github) return null;
+  const pass = el("input", { type: "password", autocomplete: "current-password", maxLength: 200, required: true });
+  return el("details", {}, el("summary", {}, "Connect my GitHub account"), el("form", { class: "stack", onsubmit: act(async () => {
+    const { url } = await api("/me/github", "POST", { password: pass.value });
+    location.href = url;
+  }) }, el("p", { class: "small" }, "Then you can sign in with one click. GitHub only tells Groundwork who you are. It gets no access to your code."),
+    el("label", {}, "Your Groundwork password", pass), el("div", {}, el("button", { type: "submit" }, "Continue to GitHub"))));
+}
+
+// The owner makes a GitHub OAuth app for this installation. Its secret stays here, encrypted.
+function githubBox() {
+  const box = el("section", { class: "sheet stack" }, el("h2", {}, "Sign in with GitHub"));
+  if (state.github) {
+    add(box, el("p", {}, "It is on. Everyone connects their own GitHub account on this page. New teammates can use it with their invitation link."),
+      el("details", {}, el("summary", {}, "Switch it off"), el("p", { class: "small" }, "People without a password then need a password link from you."),
+        el("button", { type: "button", class: "danger", onclick: act(async () => { await api("/github-app", "DELETE"); toast("GitHub sign-in is off."); show(); }) }, "Yes, switch it off")));
+    return box;
+  }
+  const id = el("input", { required: true, autocomplete: "off", spellcheck: false, maxLength: 100 }), secret = el("input", { type: "password", required: true, autocomplete: "off", maxLength: 200 }), steps = el("ol", { class: "guide" });
+  add(box, el("p", {}, "You and your teammates can sign in with one click. Setting it up takes about 2 minutes, once."), el("details", {}, el("summary", {}, "Set it up"), steps,
+    el("form", { class: "stack", onsubmit: act(async () => {
+      await api("/github-app", "PUT", { client_id: id.value.trim(), secret: secret.value.trim() });
+      secret.value = "";
+      toast("GitHub sign-in is on. Now connect your own account.");
+      show();
+    }) }, el("label", {}, "Client ID", id), el("label", {}, "Client secret", secret, el("small", {}, "It is saved encrypted on your side.")), el("div", {}, el("button", { class: "main", type: "submit" }, "Check and switch on")))));
+  api("/github-app").then(({ home, back }) => {
+    const form = "https://github.com/settings/applications/new?" + new URLSearchParams({ "oauth_application[name]": "Groundwork", "oauth_application[url]": home, "oauth_application[callback_url]": back });
+    steps.replaceChildren(...[
+      [el("a", { href: form, target: "_blank", rel: "noopener noreferrer" }, "Open the form on GitHub"), ". Most of it is filled in."],
+      ["Check the two addresses. Homepage URL: ", el("code", {}, home), " and Authorization callback URL: ", el("code", {}, back)],
+      ["Press Register application, then Generate a new client secret."], ["Copy the client ID and the secret into the boxes below."]].map((t) => el("li", {}, ...t)));
+  }).catch((error) => steps.replaceChildren(el("li", {}, error.message)));
+  return box;
 }
 
 function wipeBox(me) {

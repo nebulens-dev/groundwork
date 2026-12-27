@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Get started with Groundwork</title>
-<meta name="description" content="Install Groundwork on your own computer or server, and create your account there.">
+<title>Install Groundwork</title>
+<meta name="description" content="Install Groundwork on your own computer or server, step by step: download, start, setup code, account, AI key and cloud.">
 <link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="home.css">
 </head>
 <body class="site">
@@ -12,17 +12,38 @@
   <nav aria-label="Main"><a href="./#how">How it works</a><a href="features.html">Features</a><a href="./#security">Security</a><a href="pricing.html">Pricing</a><a href="contact.html">Contact</a><a class="button main" href="app.html">Try the demo</a></nav>
 </div></header>
 <main>
-<section class="band"><div class="wrap"><h1>Get started</h1><p class="intro">Groundwork runs on your side: your computer, or a small server in your cloud. You create your account there, not here.</p>
+<section class="band"><div class="wrap"><h1>Install Groundwork</h1><p class="intro">Groundwork runs on your side: your computer, or a small server that you own. You create your account there, not here. Plan about 15 minutes.</p>
+<div class="note"><strong>You need:</strong> <a href="https://docs.docker.com/get-started/get-docker/">Docker</a> (on Windows and Mac: Docker Desktop, started), a free <a href="https://github.com/signup">GitHub account</a> for the download, and your own AI key if you want the agents to help.</div>
 <ol class="steps go-steps">
-  <li><h3>Ask for your copy</h3><p>The free plan costs nothing. Groundwork is in an early stage, so we give access by hand and answer by email in working hours.</p><p class="talk-to-us" data-label="Ask for a free copy" data-about="Free copy"></p></li>
-  <li><h3>Start it</h3><p>You need Docker. We send you a small folder with a guide. Its first steps give you access to the download, and take a few minutes. Then run in that folder:</p><pre>docker compose up -d
-docker compose logs groundwork</pre><p>The last line shows your <strong>setup code</strong>. It proves that this Groundwork is yours.</p></li>
-  <li><h3>Create your account</h3><p>Open <code>http://localhost:8080/app</code>. Enter the setup code, and choose your user ID and password. You are the owner.</p></li>
-  <li><h3>Connect your cloud and your AI key</h3><p>Groundwork gets limited access to your cloud, without saved cloud keys. Bring your own key for Claude, OpenAI, Gemini, Grok or OpenRouter.</p></li>
-  <li><h3>Describe what you need</h3><p>You get a plan with its price and everything that will be installed. Nothing is built until you say yes.</p></li>
+  <li id="ask"><h3>Ask for your copy</h3><p>The free plan costs nothing. Send us your GitHub name. We give access by hand and answer by email in working hours. You get two things: an invitation from GitHub, and a small folder with the settings.</p><p class="talk-to-us" data-label="Ask for a free copy" data-about="Free copy"></p></li>
+  <li id="token"><h3>Get access to the download</h3><p>Accept the invitation in the email from GitHub. Then <a href="https://github.com/settings/tokens/new?scopes=read:packages&amp;description=Groundwork">make a download token</a>: choose only <code>read:packages</code>, press <strong>Generate token</strong> and copy it. Don't send it to anyone, including us.</p></li>
+  <li id="login"><h3>Sign in to the download</h3><p>Open a terminal (on Windows: PowerShell). Put your own GitHub name in this command. When it asks for a password, paste the token. You don't see it while you paste, and that is normal.</p><pre>docker login ghcr.io -u YOUR_GITHUB_NAME</pre><p class="small">It worked when you see: Login Succeeded</p></li>
+  <li id="run"><h3>Start Groundwork</h3><p>Unpack the folder we sent. In the terminal, go into that folder with <code>cd</code>. Copy <code>env-example.txt</code> to <code>.env</code>. You can leave everything in it empty.</p><pre>cp env-example.txt .env</pre><p>Then start it. The first time takes a few minutes.</p><pre>docker compose up -d</pre></li>
+  <li id="code"><h3>Find your setup code</h3><p>The code proves that this Groundwork is yours. You need it only once. If you set your own password in <code>.env</code>, use that instead.</p><pre>docker compose logs groundwork</pre><p>Look for the line that starts with <strong>Setup code:</strong> and copy what follows.</p></li>
+  <li id="account"><h3>Create your account</h3><p>Open this address on the same computer. Paste the setup code, and choose your user ID and password. You are the owner.</p><pre>http://localhost:8080/app</pre></li>
+  <li id="key"><h3>Add your AI key</h3><p>Open <strong>AI key</strong> and paste a key from Claude, OpenAI, Gemini, Grok or OpenRouter. The AI company bills you for what the agents use. The key is kept in memory only, so add it again after a restart, or put it in <code>.env</code>. Without a key you can still design, plan and build.</p></li>
+  <li id="cloud"><h3>Connect your cloud</h3><p>Open <strong>Cloud accounts</strong> and follow the steps for AWS, Azure, Google Cloud or your own servers. The file <code>.env</code> explains how Groundwork signs in to each one.</p></li>
+  <li id="first"><h3>Describe what you need</h3><p>Write it in the chat on <strong>Home</strong>. You get a plan with its price and everything that will be installed. Nothing is built until you say yes.</p></li>
 </ol>
 <div class="row"><a class="button" href="app.html">Try the demo</a></div></div></section>
-<section class="band pale"><div class="wrap"><h2>Where is my account saved?</h2><dl class="safe">
+<section class="band" id="help"><div class="wrap"><h2>If something doesn't work</h2><dl class="safe">
+  <div><dt>"denied" or "unauthorized"</dt><dd>The download needs three things: the accepted invitation, a token with <code>read:packages</code>, and your own GitHub name in the command.</dd></div>
+  <div><dt>"Cannot connect to the Docker daemon"</dt><dd>Docker is not running. Open Docker Desktop, wait until it says it is running, and try again.</dd></div>
+  <div><dt>"port is already allocated"</dt><dd>Another program uses port 8080. Stop that program, then run <code>docker compose up -d</code> again.</dd></div>
+  <div><dt>The page doesn't open</dt><dd>Wait a minute, then run <code>docker compose ps</code>. It should say <strong>healthy</strong>. The page opens only on the computer that runs Groundwork.</dd></div>
+  <div><dt>I closed the page before I made an account</dt><dd>Open the same address again. The code still works until the first account exists.</dd></div>
+  <div><dt>Still stuck?</dt><dd><a href="contact.html">Write to us</a> and say which step you are on. Never send passwords, tokens or keys.</dd></div>
+</dl></div></section>
+<section class="band pale" id="care"><div class="wrap"><h2>Update, back up, remove</h2>
+<ol class="steps go-steps plain">
+  <li><h3>Back up</h3><p>Groundwork needs its records to change or delete what it built. This saves them in the current folder. Keep the file private.</p><pre>docker compose stop
+docker run --rm -v groundwork_data:/data -v "${PWD}:/backup" alpine tar czf /backup/groundwork-backup.tgz -C /data .
+docker compose start</pre></li>
+  <li><h3>Update</h3><p>Make a backup first.</p><pre>docker compose pull
+docker compose up -d</pre></li>
+  <li><h3>Remove</h3><p>First delete your environments in the app. Removing Groundwork doesn't delete them, and they keep costing money. Then this removes Groundwork and all its data. It can't be undone.</p><pre>docker compose down -v</pre></li>
+</ol></div></section>
+<section class="band"><div class="wrap"><h2>Where is my account saved?</h2><dl class="safe">
   <div><dt>Only on your side</dt><dd>Your user ID is in the database of your own Groundwork. Of your password it keeps only a strong hash, which can't be turned back into the password.</dd></div>
   <div><dt>We never see it</dt><dd>There is no Groundwork account on our side. We only know what you write in an email to us.</dd></div>
   <div><dt>Your team</dt><dd>With Pro, you invite teammates with a link. You choose who can plan, who can approve, and who is an owner.</dd></div>
@@ -32,5 +53,6 @@ docker compose logs groundwork</pre><p>The last line shows your <strong>setup co
 <footer class="bar"><div class="wrap"><span>Groundwork by <a href="https://nebulens.dev/">NebuLens</a>, early version</span><nav aria-label="Footer"><a href="features.html">Features</a><a href="pricing.html">Pricing</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refunds.html">Refunds</a></nav></div></footer>
 <script type="module" src="demo-api.js"></script>
 <script type="module" src="contact.js"></script>
+<script type="module" src="copy.js"></script>
 </body>
 </html>

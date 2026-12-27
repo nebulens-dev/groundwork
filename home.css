@@ -86,3 +86,5 @@ html:has(.site) { height: auto; scroll-behavior: smooth; scroll-padding-top: 80p
 .site footer.bar .wrap { flex-wrap: wrap; gap: 10px 24px; }
 body.signin { min-height: 100vh; min-height: 100dvh; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .go-steps { grid-template-columns: minmax(0, 760px); counter-reset: step; margin-block: 24px; } .go-steps li { counter-increment: step; } .go-steps h3::before { content: counter(step) ". "; } .go-steps pre { width: 100%; white-space: pre-wrap; }
+.copy-row { display: flex; align-items: start; gap: 8px; width: 100%; } .copy-row pre { flex: 1; min-width: 0; } .copy { flex: none; min-width: 84px; } .go-steps.plain h3::before { content: none; } .go-steps li { scroll-margin-top: 90px; }
+.path { list-style: none; counter-reset: path; display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0; margin: 0; font-size: 13px; color: var(--soft); } .path[hidden] { display: none; } .path li { counter-increment: path; } .path li::before { content: counter(path) ". "; } .path [aria-current] { color: var(--ink); font-weight: 600; }
